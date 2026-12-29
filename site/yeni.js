@@ -1,7 +1,8 @@
 // Yeni tasarım taslağı: 24 saat halkası, canlı radar ve uydu, keşfet
 import { $, kac, getir, uzaklik, oku, yaz } from './ortak.js'
 import { simge, oneriler, uyari, guven, belirsizAralik, ay, ayAdi, ayDogusBatis, ayCiz, gecePuani, batisPuani } from './sahne.js'
-import { izgara, boya, deger, akis as ruzgarAkisi, depremler, maske, varis, KOSE } from './katman.js'
+import { izgara, boya, deger, akis as ruzgarAkisi, depremler, maske, varis, KOSE, FILM, filmYap, kirlilik } from './katman.js'
+import { yolAl, yolculuk, enIyi, cikis, YOLRENK } from './yol.js'
 import { karneAl, neden, grafik } from './soz.js'
 import { kur as kesifKur } from './kesif.js'
 import { turAc, soruCiz } from './tur.js'
@@ -215,8 +216,8 @@ $('haritaac').onclick = () => { tip = 'radar'; sekme('radar'); setTimeout(functi
 
 /* ---------- büyük harita ---------- */
 let M = null, ML, tip = 'radar', kare = [], kn = 6, sayac = null, isn = null
-const OLCEK = { radar: [['#a89f80', 'Belirsiz'], ['#9fe4f5', 'Hafif'], ['#0077aa', 'Orta'], ['#ffd400', 'Kuvvetli'], ['#e0301e', 'Şiddetli']], uydu: [], film: [], yildirim: [['#fff3a3', 'Az'], ['#f59e0b', 'Çok'], ['#b91c1c', 'Yoğun şimşek']], ruzgar: [['#5faad7', 'Hafif'], ['#96d7aa', 'Orta'], ['#facd6e', 'Kuvvetli'], ['#f5786e', 'Fırtına']], sicak: [['#78a0ff', '-10°'], ['#82cdff', '0°'], ['#82dec8', '8°'], ['#ebe28c', '16°'], ['#ffbe64', '24°'], ['#fa7d5f', '32°']], kar: [['#c8deff', '5 cm'], ['#ebf0ff', '30 cm'], ['#d7c3ff', '80 cm'], ['#b48cf0', '150 cm']], deprem: [['#ff8f8f', 'Son 3 saat'], ['#ffc583', 'Son 12 saat'], ['#ffe6a8', 'Son 24 saat']] }
-const TAHMIN = { ruzgar: 'hiz', sicak: 'sicak', kar: 'kar' }
+const OLCEK = { yagis: [['#9fe4f5', 'Hafif'], ['#0077aa', 'Orta'], ['#ffd400', 'Kuvvetli'], ['#e0301e', 'Şiddetli']], hava: [['#6ed7af', 'Temiz'], ['#ffe08a', 'Orta'], ['#ffa55f', 'Kirli'], ['#f05f69', 'Çok kirli']], dalga: [['#5aa9e6', '0,5 m'], ['#7fdcb0', '1 m'], ['#ffe08a', '2 m'], ['#ff9560', '3 m'], ['#f2606e', '4 m']], yangin: [['#78cda5', 'Düşük'], ['#ffe08a', 'Orta'], ['#ffb74d', 'Yüksek'], ['#f5793b', 'Çok'], ['#d7263d', 'Aşırı']], yol: [['#7fe0ae', 'Uygun'], ['#ffd873', 'Dikkat'], ['#ff7272', 'Zor']], radar: [['#a89f80', 'Belirsiz'], ['#9fe4f5', 'Hafif'], ['#0077aa', 'Orta'], ['#ffd400', 'Kuvvetli'], ['#e0301e', 'Şiddetli']], uydu: [], film: [], yildirim: [['#fff3a3', 'Az'], ['#f59e0b', 'Çok'], ['#b91c1c', 'Yoğun şimşek']], ruzgar: [['#5faad7', 'Hafif'], ['#96d7aa', 'Orta'], ['#facd6e', 'Kuvvetli'], ['#f5786e', 'Fırtına']], sicak: [['#78a0ff', '-10°'], ['#82cdff', '0°'], ['#82dec8', '8°'], ['#ebe28c', '16°'], ['#ffbe64', '24°'], ['#fa7d5f', '32°']], kar: [['#c8deff', '5 cm'], ['#ebf0ff', '30 cm'], ['#d7c3ff', '80 cm'], ['#b48cf0', '150 cm']], deprem: [['#ff8f8f', 'Son 3 saat'], ['#ffc583', 'Son 12 saat'], ['#ffe6a8', 'Son 24 saat']] }
+const TAHMIN = { ruzgar: 'hiz', sicak: 'sicak', kar: 'kar', hava: 'aqi' }, ILERI = t => TAHMIN[t] || FILM[t] || t === 'yol' || t === 'film'
 async function haritaAc() {
   if (M) { M.resize(); return kareKur() }
   if (!document.querySelector('[href="harita/maplibre-gl.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'harita/maplibre-gl.css'; document.head.append(l) }
@@ -227,11 +228,11 @@ async function haritaAc() {
     if (/^(highway|road)/.test(l.id) && l.type === 'line') { l.paint = { ...l.paint, 'line-color': '#56649a' }; l.minzoom = Math.max(l.minzoom ?? 0, 7) }
     if (/^(landcover|landuse|building|railway|aeroway|ne2|highway_(path|minor)|highway_name)/.test(l.id)) l.layout = { ...l.layout, visibility: 'none' }
   }
-  M = new ML.Map({ container: 'harita', style: stil, center: [yer.boylam, yer.enlem], zoom: 5.6, minZoom: 4, maxZoom: 9.5, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true, customAttribution: 'Radar: RainViewer | Uydu: EUMETSAT | Hava: Open-Meteo | Deprem: EMSC' }, maxBounds: [[15, 29], [55, 49]] }); M.touchZoomRotate.disableRotation()
+  M = new ML.Map({ container: 'harita', style: stil, center: [yer.boylam, yer.enlem], zoom: 5.6, minZoom: 4, maxZoom: 9.5, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true, customAttribution: 'Radar: RainViewer | Uydu: EUMETSAT | Hava: Open-Meteo | Yağış tahmini ve dalga: DWD | Yangın: Copernicus EFFIS | Yol: OSRM | Deprem: EMSC' }, maxBounds: [[15, 29], [55, 49]] }); M.touchZoomRotate.disableRotation()
   const e = document.createElement('div'); e.className = 'isn'; isn = new ML.Marker({ element: e }).setLngLat([yer.boylam, yer.enlem]).addTo(M); M.on('click', noktaSor); ruzgarYol = ruzgarAkisi(M, $('ruzgart'), yavas); await new Promise(t => M.once('load', t)); document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); await kareKur()
 }
 let ruzgarYol = null, ekler = [], filmDepo = null, kurNo = 0
-function temizle() { kare.forEach(k => k.id?.forEach(katmanSil)); ekler.forEach(katmanSil); kare = []; ekler = []; ruzgarYol?.dur(); clearTimeout(solma) }
+function temizle() { kare.forEach(k => k.id?.forEach(katmanSil)); ekler.forEach(katmanSil); for (const id of ['yolust', 'yolalt', 'yol']) katmanSil(id); yolSil(); kare = []; ekler = []; ruzgarYol?.dur(); clearTimeout(solma) }
 const katmanSil = id => { if (M.getLayer(id)) M.removeLayer(id); if (M.getSource(id)) M.removeSource(id) }
 const FB = [2650000, 4060000, 5130000, 5400000], FK = (() => { const b = x => x / 20037508.34 * 180, e = y => Math.atan(Math.sinh(y / 6378137)) * 180 / Math.PI; return [[b(FB[0]), e(FB[3])], [b(FB[2]), e(FB[3])], [b(FB[2]), e(FB[1])], [b(FB[0]), e(FB[1])]] })()
 async function yumusakKenar(b) { // resmin kenarı haritada kesik durmasın
@@ -250,7 +251,9 @@ async function kareKur() {
   let l, g; try {
     if (t === 'radar') { await radarListe(); const r = rv.l; l = [6, 5, 4, 3, 2, 1, 0].map(k => r[Math.max(0, r.length - 1 - 2 * k)]).map(f => ({ m: f.m, u: [karo(`${rv.k}${f.p}/512/{z}/{x}/{y}/2/1_1.png`, .82)] })) }
     else if (t === 'film') { if (M.getZoom() > 5.2) M.easeTo({ center: [35, 39], zoom: innerWidth < 700 ? 4.4 : 5.4 }); l = (await filmAl(n => { if (!eskimi()) $('zyazi').textContent = `Film hazırlanıyor, %${n * 4}` })).map(f => ({ m: f.m, u: [foto(f.url, FK, 1)] })) }
-    else if (TAHMIN[t]) { g = await izgara(yerler.filter(y => !y[1])); l = g.saat.map((m, i) => ({ m, u: [foto(boya(g[TAHMIN[t]][i], TAHMIN[t]), KOSE, t === 'kar' ? .85 : t === 'ruzgar' ? .5 : .66)] })) }
+    else if (t === 'yol') l = await yolKur(eskimi)
+    else if (FILM[t]) { if (M.getZoom() > 6.6) M.easeTo({ zoom: 5.4 }); l = (await filmYap(t, n => { if (!eskimi()) $('zyazi').textContent = `Harita hazırlanıyor, %${n}` })).map(f => ({ m: f.m, sinif: f.sinif, u: [foto(f.url, FK, t === 'yangin' ? .8 : .88)] })) }
+    else if (TAHMIN[t]) { g = await (t === 'hava' ? kirlilik : izgara)(yerler.filter(y => !y[1])); l = g.saat.map((m, i) => ({ m, u: [foto(boya(g[TAHMIN[t]][i], TAHMIN[t]), KOSE, t === 'kar' ? .85 : t === 'ruzgar' ? .5 : .66)] })) }
     else if (t === 'deprem') { const d = await depremler(); if (!eskimi()) depremCiz(d); return }
     else { const s = uyduAn(), w = { bbox: '{bbox-epsg-3857}', width: 512, height: 512, transparent: 'true' }; l = [6, 5, 4, 3, 2, 1, 0].map(k => s - k * 12e5).map(m => ({ m, u: [karo(wms('rgb_geocolour', m, { ...w, format: 'image/jpeg' }), .95), ...(t === 'yildirim' ? [karo(wms('li_afa', m, { ...w, format: 'image/png' }), .95)] : [])] })) }
   } catch (e) { console.error(e); if (!eskimi()) $('zyazi').textContent = 'Görüntü şu an alınamadı'; return } if (eskimi()) return
@@ -260,22 +263,57 @@ async function kareKur() {
     const a = TAHMIN[t], font = S.find(x => x.id.startsWith('place'))?.layout?.['text-font'] ?? ['Noto Sans Regular']; M.addSource('deger', { type: 'geojson', data: { type: 'FeatureCollection', features: g.il.map(y => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [y.b, y.e] }, properties: Object.fromEntries(y[a].map((v, i) => ['v' + i, a === 'kar' && v < 1 ? '' : nf(v) + (a === 'sicak' ? '°' : '')])) })) } })
     M.addLayer({ id: 'deger', type: 'symbol', source: 'deger', layout: { 'text-field': ['get', 'v0'], 'text-font': font, 'text-size': 17, 'text-offset': [0, -1], 'text-padding': 6 }, paint: { 'text-color': '#fff', 'text-halo-color': 'rgba(24,32,66,.85)', 'text-halo-width': 1.6 } }); ekler.push('deger')
   }
-  $('zcubuk').max = kare.length - 1; kareGoster(g || t === 'film' ? 0 : kare.length - 1); if (t === 'ruzgar') { ruzgarYol.ver(g.u[0], g.v[0]); ruzgarYol.basla() } if (t === 'film') $('oynat').click()
+  $('zcubuk').max = kare.length - 1; kareGoster(ILERI(t) ? 0 : kare.length - 1); if (t === 'yol') return; if (t === 'ruzgar') { ruzgarYol.ver(g.u[0], g.v[0]); ruzgarYol.basla() } if (t === 'film') $('oynat').click()
 }
 let solma = 0
 const sureSoz = d => d < 60 ? `${d} dk` : d % 60 && d < 600 ? `${Math.floor(d / 60)} sa ${d % 60} dk` : `${Math.round(d / 60)} sa`
 function kareGoster(n) {
   const eski = kn; kn = n; $('zcubuk').value = n; clearTimeout(solma); const ayar = (k, i) => k.id.forEach((id, j) => M.getLayer(id) && M.setPaintProperty(id, 'raster-opacity', i === n ? k.u[j].op : 0))
-  if (['uydu', 'film', 'yildirim'].includes(tip) && n > eski) { const l = kare; ayar(l[n], n); solma = setTimeout(() => l === kare && l.forEach(ayar), tip === 'film' ? 210 : 430) } else kare.forEach(ayar) // uyduda yeni kare eskisinin üstünde belirir, ekran kararmaz
+  if ((['uydu', 'film', 'yildirim'].includes(tip) || FILM[tip]) && n > eski) { const l = kare; ayar(l[n], n); solma = setTimeout(() => l === kare && l.forEach(ayar), tip === 'film' ? 210 : 430) } else kare.forEach(ayar) // uyduda yeni kare eskisinin üstünde belirir, ekran kararmaz
   const k = kare[n]; if (!k) return; const d = Math.round((Date.now() - k.m) / 6e4), ta = TAHMIN[tip], uz = trYaz(k.m)
   $('zyazi').textContent = ta && !n ? 'Şimdi' : (ta || tip === 'film' ? buyut(gunAdi(uz, 'short')) + ' ' : '') + sa(uz); $('zalt').textContent = ta ? n ? `${n * 4} saat sonrası, tahmin` : tip === 'sicak' ? 'Derece' : tip === 'kar' ? 'Kar kalınlığı, cm' : 'Rüzgâr, km/sa' : n === kare.length - 1 && tip !== 'film' ? `En yeni görüntü, ${sureSoz(d)} önce` : `${sureSoz(d)} önce`
+  if (tip === 'hava' && !n) $('zalt').textContent = 'Küçük sayı daha temiz hava'
+  if (FILM[tip]) { const f = FILM[tip], gu = f.gun ? uz.slice(0, 10) : '', bu = trYaz(Date.now()).slice(0, 10), fark = gu ? Math.round((Date.parse(gu) - Date.parse(bu)) / 864e5) : 0, s = k.sinif(yer.boylam, yer.enlem); $('zyazi').textContent = gu ? fark === 0 ? 'Bugün' : fark === 1 ? 'Yarın' : buyut(gunAdi(gu)) : `${buyut(gunAdi(trYaz(k.m - (tip === 'yagis' ? f.adim : 0)), 'short'))} ${tip === 'yagis' ? sa(trYaz(k.m - f.adim)) + '–' : ''}${sa(uz)}`; $('zalt').textContent = s ? `${yer.ad}: ${s.toLocaleLowerCase('tr')}` : tip === 'dalga' ? 'Dalga yüksekliği, tahmin' : 'Tahmin' }
+  if (tip === 'yol') yolGoster(n)
   if (ta && M.getLayer('deger')) M.setLayoutProperty('deger', 'text-field', ['get', 'v' + n]); if (tip === 'ruzgar' && k) izgara([]).then(g => tip === 'ruzgar' && ruzgarYol.ver(g.u[n], g.v[n]))
 }
 const OY = '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>', DU = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>'
 const dur = () => { clearInterval(sayac); sayac = null; $('oynat').innerHTML = OY; $('oynat').setAttribute('aria-label', 'Oynat') }; dur()
-$('oynat').onclick = () => { if (sayac) return dur(); if (!kare.length) return; $('oynat').innerHTML = DU; $('oynat').setAttribute('aria-label', 'Durdur'); let b = 0; const s = tip === 'film' ? 260 : TAHMIN[tip] ? 1300 : 650, bek = tip === 'film' ? 4 : 2; if (kn === kare.length - 1) kareGoster(0); sayac = setInterval(() => { if (kn === kare.length - 1 && b++ < bek) return; b = 0; kareGoster((kn + 1) % kare.length) }, s) }
+$('oynat').onclick = () => { if (sayac) return dur(); if (!kare.length) return; $('oynat').innerHTML = DU; $('oynat').setAttribute('aria-label', 'Durdur'); let b = 0; const s = tip === 'film' ? 260 : tip === 'yol' ? 700 : TAHMIN[tip] || tip === 'yangin' ? 1300 : 650, bek = tip === 'film' ? 4 : 2; if (kn === kare.length - 1) kareGoster(0); sayac = setInterval(() => { if (kn === kare.length - 1 && b++ < bek) return; b = 0; kareGoster((kn + 1) % kare.length) }, s) }
 $('zcubuk').oninput = e => { dur(); if (kare.length) kareGoster(+e.target.value) }
 $('turler').onclick = e => { const t = e.target.dataset.t; if (t && M) { tip = t; kareKur() } }; $('konumla').onclick = () => M?.easeTo({ center: [yer.boylam, yer.enlem], zoom: 6.5 })
+
+/* bütün katmanlar tek listede */
+const KAT = { radar: ['Radar', 'Şu an yağan'], yagis: ['Yağış tahmini', '48 saat ileri'], uydu: ['Uydu', 'Canlı bulutlar'], film: ['24 saat', 'Bulutların bir günü'], ruzgar: ['Rüzgâr', 'Akan rüzgâr'], sicak: ['Sıcaklık', '24 saat ileri'], hava: ['Hava kirliliği', 'Solunan havanın temizliği'], dalga: ['Dalga', 'Denizde 48 saat'], kar: ['Kar', 'Yerdeki kar'], yangin: ['Yangın tehlikesi', 'Ormanlar için 6 gün'], yildirim: ['Yıldırım', 'Uydudan şimşekler'], deprem: ['Deprem', 'Son 24 saat'] }
+$('katmanac').onclick = () => { kagitAc(`<h2>Harita katmanları</h2><div class="katlar" id="katlar">${Object.entries(KAT).map(([k, [a, s]]) => `<button type="button" data-t="${k}" aria-pressed="${k === tip}"><b>${a}</b><small>${s}</small></button>`).join('')}</div>`); $('katlar').onclick = e => { const b = e.target.closest('button'); if (b && M) { kagitKapat(); tip = b.dataset.t; kareKur() } } }
+
+/* ---------- yol havası: çubuk çıkış saatidir, kaydırınca yolun rengi değişir ---------- */
+let yolY = null, yolIs = []
+const yolSil = () => { yolIs.forEach(i => i.remove()); yolIs = [] }, sureYaz = s => { const d = Math.round(s * 6) * 10; return `${d >= 60 ? `${Math.floor(d / 60)} saat` : ''}${d % 60 ? ` ${d % 60} dakika` : ''}`.trim() }
+function yolSor() {
+  const k = kesifAl(); k.liste(); kagitAc(`<h2>Yol havası</h2><div class="ikiyer"><label class="alan">Nereden<input id="y1" list="yerliste" value="${kac(k.secili())}" autocomplete="off"></label><label class="alan">Nereye<input id="y2" list="yerliste" value="${kac(oku('yolhedef', ''))}" placeholder="Ankara" autocomplete="off"></label></div><p class="konnot" id="ynot" role="status"></p><button type="button" class="dugme" id="yciz">Yolu çiz</button>`)
+  $('yciz').onclick = () => { const a = k.yerBul($('y1').value), b = k.yerBul($('y2').value); if (!a || !b) return $('ynot').textContent = 'Bu adla bir yer bulunamadı.'; if (uzaklik(a[2], a[3], b[2], b[3]) < 15) return $('ynot').textContent = 'Bu iki yer birbirine çok yakın.'; yaz('yolhedef', $('y2').value); const c = y => ({ ad: y[0], enlem: y[2], boylam: y[3] }); yolIstek = [c(a), c(b)]; tip = 'yol'; kagitKapat(); if (acikS !== 'radar') sekme('radar'); else if (M) kareKur() }
+}
+let yolIstek = null
+const yolSeyrek = () => { const l = []; for (const i of [yolIs[0], yolIs.at(-1), ...yolIs.slice(1, -1)]) { if (!i) continue; const p = M.project(i.getLngLat()), us = l.some(q => Math.abs(q.x - p.x) < 64 && Math.abs(q.y - p.y) < 46); i.getElement().style.visibility = us ? 'hidden' : ''; if (!us) l.push(p) } } // üst üste binen duraklar gizlenir, yaklaşınca açılır
+async function yolKur(eskimi) {
+  $('zyazi').textContent = 'Yol hazırlanıyor…'; const Y = await yolAl(...yolIstek); if (eskimi()) return []; yolY = Y; Y.bas = Date.now(); Y.iyi = enIyi(Y, Y.bas)
+  const alt = M.getStyle().layers.find(x => x.type === 'symbol')?.id; M.addSource('yol', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); for (const [id, w, c] of [['yolalt', 11, '#141b3c'], ['yolust', 6.5, ['get', 'c']]]) M.addLayer({ id, type: 'line', source: 'yol', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': w, 'line-color': c } }, alt)
+  const x = Y.n.map(p => p[0]), y = Y.n.map(p => p[1]); M.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: { top: 188, bottom: 336, left: 44, right: 96 }, duration: yavas ? 0 : 900, maxZoom: 9 })
+  const s = Y.nokta.length, d = Math.min(5, s), yr = Array.from({ length: d }, (_, i) => Math.round(i * (s - 1) / (d - 1))); yolSil(); yolIs = yr.map(j => { const e = document.createElement('div'); e.className = 'yolis'; e.dataset.j = j; return new ML.Marker({ element: e }).setLngLat([Y.nokta[j].b, Y.nokta[j].e]).addTo(M) }); yolSeyrek(); if (!M.yolDinle) { M.yolDinle = 1; M.on('move', yolSeyrek) }
+  return Array.from({ length: 25 }, (_, i) => ({ m: cikis(Y.bas, i), u: [] }))
+}
+const yolYer = (Y, j) => j === 0 ? Y.a.ad : j === Y.nokta.length - 1 ? Y.b.ad : yakinYer(Y.nokta[j].e, Y.nokta[j].b)[0], onluk = m => Math.round(m / 6e5) * 6e5, yolSaat = m => { const t = trYaz(onluk(m)); return `${t.slice(0, 10) === trYaz(Date.now()).slice(0, 10) ? '' : buyut(gunAdi(t, 'short')) + ' '}${sa(t)}` }
+function yolGoster(n) {
+  const Y = yolY; if (!Y || !M.getSource('yol')) return; const v = yolculuk(Y, cikis(Y.bas, n)), k = v.l[v.en]
+  M.getSource('yol').setData({ type: 'FeatureCollection', features: Y.parca.map((p, i) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: p }, properties: { c: YOLRENK[v.renk[i]] } })) })
+  for (const i of yolIs) { const e = i.getElement(), x = v.l[e.dataset.j]; e.innerHTML = `<b>${nf(x.H.temperature_2m[x.i])}°</b><small>${sa(trYaz(onluk(x.m)))}</small>`; e.style.setProperty('--r', YOLRENK[x.s[0]]) }
+  $('zyazi').textContent = n ? `${yolSaat(cikis(Y.bas, n))} çıkışı` : 'Şimdi çıkılırsa'; $('zalt').textContent = `Varış ${yolSaat(v.l.at(-1).m)}`
+  const soz = k.s[0] === 1 ? 'Yol boyunca sorun görünmüyor' : `${yolYer(Y, v.en)} çevresinde ${k.s[2]}`, h = `<div><b>${soz}</b><small>${nf(Y.km)} km, molasız yaklaşık ${sureYaz(Y.saat)}.${Y.tahmini ? ' Yol bilgisi alınamadı, kuş uçuşu çizildi.' : ''}</small><button type="button" class="dugme" data-yol="ayrinti">Durak durak</button>${Y.iyi !== n && v.zor > 0 ? `<button type="button" class="dugme acik" data-yol="iyi">En rahatı ${Y.iyi ? yolSaat(cikis(Y.bas, Y.iyi)) : 'şimdi'}</button>` : ''}</div>`
+  if ($('noktakart').hidden) noktaAc(h); else $('noktakart').firstElementChild.outerHTML = h
+}
+function yolAyrinti() { const Y = yolY, v = yolculuk(Y, cikis(Y.bas, kn)); let son = ''; kagitAc(`<h2>${kac(Y.a.ad)} – ${kac(Y.b.ad)}</h2><p><small>${yolSaat(cikis(Y.bas, kn))} çıkışına göre. Süreye mola ve trafik eklenmedi.</small></p><ul class="yaylalar">${v.l.map((x, j) => { const ad = yolYer(Y, j); if (ad === son && j < v.l.length - 1) return ''; son = ad; return `<li>${simge(kodla(x.H.weather_code[x.i])[0], !!x.H.is_day[x.i])}<div><b>${kac(ad)}</b><small><i class="yn" style="--r:${YOLRENK[x.s[0]]}"></i>${yolSaat(x.m)}, ${x.s[1].toLocaleLowerCase('tr')}</small></div><strong>${nf(x.H.temperature_2m[x.i])}°</strong></li>` }).join('')}</ul><p><small>Kapalı yollar burada görünmez. Yol durumu için Karayolları 159 aranabilir.</small></p>`) }
+$('yolac').onclick = $('yolac2').onclick = yolSor
 
 /* depremler ve haritada bir yere dokunma */
 const yakinSoz = (e, b) => { const y = yakinYer(e, b), u = uzaklik(e, b, y[2], y[3]); return u > 90 ? 'Türkiye dışı' : `${y[0]}${y[1] ? ', ' + y[1] : ''}${u > 15 ? ' yakını' : ''}` }
@@ -290,14 +328,14 @@ function noktaKapat() { noktaNo++; $('noktakart').hidden = true; noktaIsn?.remov
 const noktaAc = h => { const k = $('noktakart'), y = k.hidden; k.innerHTML = h + '<button type="button" class="yuvar" data-kapat aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'; k.hidden = false; if (y) belir(k, 24) }
 async function noktaSor(o) {
   const { lng: b, lat: e } = o.lngLat; if (tip === 'deprem' && M.getLayer('deprem')) { const f = M.queryRenderedFeatures([[o.point.x - 8, o.point.y - 8], [o.point.x + 8, o.point.y + 8]], { layers: ['deprem'] }).sort((a, z) => z.properties.m - a.properties.m)[0]; if (f) { noktaKapat(); const p = f.properties, [x, y] = f.geometry.coordinates; return noktaAc(`<strong>${nf(p.m, 1)}</strong><div><b>${kac(yakinSoz(y, x))}</b><small>${sureSoz(Math.round((Date.now() - p.t) / 6e4))} önce, ${nf(p.d)} km derinde</small></div>`) } }
-  noktaKapat(); const no = noktaNo, el = document.createElement('div'); el.className = 'isn kucuk'; noktaIsn = new ML.Marker({ element: el }).setLngLat([b, e]).addTo(M); noktaAc('<div><b>Hava alınıyor…</b></div>')
+  if (tip === 'yol') return; const sn0 = kare[kn]?.sinif?.(b, e), sn = sn0 && sn0 !== 'Yağış yok' ? `${$('zyazi').textContent}: ${sn0.toLocaleLowerCase('tr')}` : ''; noktaKapat(); const no = noktaNo, el = document.createElement('div'); el.className = 'isn kucuk'; noktaIsn = new ML.Marker({ element: el }).setLngLat([b, e]).addTo(M); noktaAc('<div><b>Hava alınıyor…</b></div>')
   try {
     const h = await getir('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: e.toFixed(3), longitude: b.toFixed(3), timezone: 'Europe/Istanbul', current: 'temperature_2m,weather_code,is_day,wind_speed_10m', hourly: 'precipitation,precipitation_probability', forecast_hours: 24 })); if (no !== noktaNo) return
     const c = h.current, i = h.hourly.precipitation.findIndex((p, k) => p >= .2 && h.hourly.precipitation_probability[k] >= 50), y = yakinYer(e, b), ic = uzaklik(e, b, y[2], y[3]) < 60, [tur, ad] = kodla(c.weather_code)
-    noktaAc(`${simge(tur, !!c.is_day, true)}<div><b>${kac(yakinSoz(e, b))} ${nf(c.temperature_2m)}°</b><small>${ad}, rüzgâr ${nf(c.wind_speed_10m)} km/sa. ${i < 0 ? '24 saat yağış görünmüyor.' : i === 0 ? 'Yağış var.' : `${sa(h.hourly.time[i])} civarı yağış.`}</small>${ic ? `<button type="button" class="dugme" data-git="${kac(JSON.stringify(y))}">Ayrıntısını aç</button>` : ''}</div>`)
+    noktaAc(`${simge(tur, !!c.is_day, true)}<div><b>${kac(yakinSoz(e, b))} ${nf(c.temperature_2m)}°</b><small>${sn ? `<b class="sn">${sn}${tip === 'yangin' ? ', resmî uyarı değildir' : ''}</b>` : ''}${ad}, rüzgâr ${nf(c.wind_speed_10m)} km/sa. ${i < 0 ? '24 saat yağış görünmüyor.' : i === 0 ? 'Yağış var.' : `${sa(h.hourly.time[i])} civarı yağış.`}</small>${ic ? `<button type="button" class="dugme" data-git="${kac(JSON.stringify(y))}">Ayrıntısını aç</button>` : ''}</div>`)
   } catch { if (no === noktaNo) noktaAc('<div><b>Hava şu an alınamadı</b></div>') }
 }
-$('noktakart').onclick = e => { const g = e.target.closest('[data-git]'); if (g) { const y = JSON.parse(g.dataset.git); noktaKapat(); kaydi.bugun = 0; sekme('bugun'); ac({ ad: y[0], enlem: y[2], boylam: y[3] }) } else if (e.target.closest('[data-kapat]')) noktaKapat() }
+$('noktakart').onclick = e => { const y0 = e.target.dataset.yol; if (y0 === 'ayrinti') return yolAyrinti(); if (y0 === 'iyi') { dur(); return kareGoster(yolY.iyi) } const g = e.target.closest('[data-git]'); if (g) { const y = JSON.parse(g.dataset.git); noktaKapat(); kaydi.bugun = 0; sekme('bugun'); ac({ ad: y[0], enlem: y[2], boylam: y[3] }) } else if (e.target.closest('[data-kapat]')) noktaKapat() }
 
 /* ---------- keşfet ---------- */
 const BOLGE = { karadeniz: ['Karadeniz', 'Artvin,Rize,Trabzon,Giresun,Ordu,Samsun,Sinop,Kastamonu,Bartın,Zonguldak,Karabük,Bolu,Düzce,Çorum,Amasya,Tokat,Gümüşhane,Bayburt'], marmara: ['Marmara', 'İstanbul,Kocaeli,Sakarya,Yalova,Bursa,Balıkesir,Çanakkale,Tekirdağ,Edirne,Kırklareli,Bilecik'], ege: ['Ege', 'İzmir,Manisa,Aydın,Muğla,Denizli,Uşak,Kütahya,Afyonkarahisar'], akdeniz: ['Akdeniz', 'Antalya,Isparta,Burdur,Mersin,Adana,Osmaniye,Hatay,Kahramanmaraş'], ic: ['İç Anadolu', 'Ankara,Konya,Eskişehir,Kayseri,Sivas,Yozgat,Kırşehir,Kırıkkale,Nevşehir,Niğde,Aksaray,Karaman,Çankırı'], dogu: ['Doğu Anadolu', 'Erzurum,Erzincan,Kars,Ardahan,Iğdır,Ağrı,Van,Hakkâri,Bitlis,Muş,Bingöl,Tunceli,Elazığ,Malatya'], guneydogu: ['Güneydoğu Anadolu', 'Gaziantep,Şanlıurfa,Diyarbakır,Mardin,Batman,Siirt,Şırnak,Adıyaman,Kilis'] }
@@ -308,8 +346,9 @@ function bolge(p = yer, g = trYaz(Date.now()).slice(5, 10), gunduz = C.is_day, k
   return [ad, `gorsel/${!gunduz ? b === 'karadeniz' ? 'gece' : b + '-gece' : kar ? b === 'karadeniz' ? 'kar' : b + '-kar' : m ? `${b}-${m}` : b === 'karadeniz' ? 'acik' : b}.webp`]
 }
 const illerAl = async () => { if (!iller || Date.now() - iller.an > 9e5) { const l = yerler.filter(y => !y[1]), v = await getir('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: l.map(y => y[2]).join(), longitude: l.map(y => y[3]).join(), current: 'temperature_2m,wind_gusts_10m,relative_humidity_2m' })); iller = { an: Date.now(), l: l.map((y, i) => ({ ad: y[0], y, c: v[i].current })) } } return iller }
+const kesifAl = () => kesif ??= kesifKur({ nf, renk, kodla, belir, kagitAc, bolge, trYaz, kar2, hex, bildir, kayan, yavas, yerler: () => yerler, yer: () => yer, D: () => D, C: () => C, g0: () => g0 })
 async function kesfetAc() {
-  const no = ++kesNo, [ad, r] = bolge(); $('sresim').src = r; $('sbolge').textContent = ad; $('sad').textContent = yer.ad; kesif ??= kesifKur({ nf, renk, kodla, belir, kagitAc, bolge, trYaz, kar2, hex, bildir, kayan, yavas, yerler: () => yerler, yer: () => yer, D: () => D, C: () => C, g0: () => g0 }); kesif.kutular(); $('sirala').innerHTML = Object.entries(SIRA).map(([k, [a]]) => `<button type="button" data-k="${k}">${a}</button>`).join('')
+  const no = ++kesNo, [ad, r] = bolge(); $('sresim').src = r; $('sbolge').textContent = ad; $('sad').textContent = yer.ad; kesifAl(); kesif.kutular(); $('sirala').innerHTML = Object.entries(SIRA).map(([k, [a]]) => `<button type="button" data-k="${k}">${a}</button>`).join('')
   try { await illerAl(); if (no === kesNo) siraCiz() } catch { $('liste').innerHTML = '<li>Sıralama şu an alınamadı.</li>' }
 }
 function siraCiz() {
@@ -427,7 +466,7 @@ async function sehirGec(yn, x = 0) {
 }
 
 /* ---------- sekmeler ve açılış ---------- */
-function kayan(kap) { const b = kap.querySelector('[aria-pressed=true],[aria-current=page]'); if (!b) return; let p = kap.querySelector('.pil'); const yeni = !p; if (yeni) { p = document.createElement('i'); p.className = 'pil'; kap.prepend(p) } if (yeni) p.style.transition = 'none'; p.style.width = b.offsetWidth + 'px'; p.style.transform = `translateX(${b.offsetLeft}px)`; if (yeni) { p.offsetWidth; p.style.transition = '' } if (kap.scrollWidth > kap.clientWidth) kap.scrollTo({ left: b.offsetLeft - 60, behavior: yavas ? 'auto' : 'smooth' }) }
+function kayan(kap) { const b = kap.querySelector('[aria-pressed=true],[aria-current=page]'); if (!b) return kap.querySelector('.pil')?.remove(); let p = kap.querySelector('.pil'); const yeni = !p; if (yeni) { p = document.createElement('i'); p.className = 'pil'; kap.prepend(p) } if (yeni) p.style.transition = 'none'; p.style.width = b.offsetWidth + 'px'; p.style.transform = `translateX(${b.offsetLeft}px)`; if (yeni) { p.offsetWidth; p.style.transition = '' } if (kap.scrollWidth > kap.clientWidth) kap.scrollTo({ left: b.offsetLeft - 60, behavior: yavas ? 'auto' : 'smooth' }) }
 addEventListener('resize', () => ['alt', 'turler', 'sirala'].forEach(k => kayan($(k)))); let acikS = 'bugun'; const kaydi = {}
 function sekme(s) { if (s === acikS) return (s === 'bugun' ? akis : window).scrollTo({ top: 0, behavior: yavas ? 'auto' : 'smooth' }); const sira = ['bugun', 'radar', 'kesfet'], yn = sira.indexOf(s) > sira.indexOf(acikS) ? 1 : -1; kaydi[acikS] = acikS === 'bugun' ? akis.scrollTop : scrollY; acikS = s; izleDur(); ustRenk(); $('noktalar').hidden = s !== 'bugun'; for (const k of ['bugun', 'radar', 'kesfet']) { $('s-' + k).hidden = k !== s; const b = $('alt').querySelector(`[data-s=${k}]`); k === s ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current') } kayan($('alt')); s === 'bugun' ? akis.scrollTop = kaydi.bugun ?? 0 : scrollTo(0, kaydi[s] ?? 0); if (s !== 'kesfet') { if (s === 'bugun') { dur(); ruzgarYol?.dur() } belir($('s-' + s), 0) } else { dur(); ruzgarYol?.dur(); [...$('s-' + s).children].filter(e => !e.classList.contains('gizli')).forEach((e, i) => belir(e, 0, Math.min(i, 5) * 35, yn * 26)) } if (!H) return; if (s === 'radar') haritaAc().catch(() => { $('zyazi').textContent = 'Harita açılamadı' }); if (s === 'kesfet') kesfetAc() }
 $('alt').onclick = e => { const s = e.target.closest('[data-s]')?.dataset.s; if (s) sekme(s) }

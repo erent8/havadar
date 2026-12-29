@@ -120,5 +120,5 @@ export function kur(B) { // B: yeni.js'nin paylaştığı yardımcılar
     if (o.evre != null && st !== 'cizim') { const r = 170, X = W / 2, M = 1260, k = Math.cos(o.evre * 2 * Math.PI), sag = o.evre <= .5; x.fillStyle = '#2b3767'; x.beginPath(); x.arc(X, M, r, 0, 7); x.fill(); x.save(); x.translate(X, M); if (!sag) x.scale(-1, 1); x.shadowColor = 'rgba(255,246,214,.5)'; x.shadowBlur = 60; x.fillStyle = '#fff6dc'; x.beginPath(); x.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); x.ellipse(0, 0, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); x.fill(); x.restore() }
     yz('Havadar', Y - 150, 58); yz('erent8.github.io/havadar', Y - 92, 34, 600, '#e4eaf5'); return new Promise((t, r) => c.toBlob(b => b ? t(b) : r(Error('kart')), 'image/png'))
   }
-  return { kutular: () => { kutular(); sonucla().then(kutular) } }
+  return { liste, yerBul, secili, kutular: () => { kutular(); sonucla().then(kutular) } }
 }

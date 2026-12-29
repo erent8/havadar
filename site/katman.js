@@ -55,3 +55,36 @@ export function varis(eski, yeni) { // dakika ya da null. Geçmiş karelerle sı
   for (let dy = -56; dy <= 56; dy += 2) for (let dx = -56; dx <= 56; dx += 2) { let s = 0; for (const [x, y] of Q) { const p = x - dx, q = y - dy; if (p >= 0 && q >= 0 && p < W && q < Y) s += eski.m[q * W + p] } s = s / Q.length - .0006 * Math.hypot(dx, dy); if (s > en[0]) en = [s, dx, dy] }
   if (en[0] < .55) return null; for (let k = 5; k <= 60; k += 5) if (var_(yeni, W / 2 - en[1] * k / 30, Y / 2 - en[2] * k / 30)) { if (k > 45) return null; return k } return null
 }
+
+/* ---------- hazır tahmin haritaları: DWD (yağış, dalga) ve Copernicus EFFIS (orman yangını) ----------
+   Resimler tek parça iner, sınıf renkleri sitenin renklerine çevrilir. Sınıf numarası haritaya dokununca da kullanılır. */
+export const FILM = {
+  yagis: { u: 'https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.3.0&request=GetMap&crs=EPSG:3857&layers=Icon-eu_reg00625_fd_sl_TOTPREC03H', W: 720, adim: 108e5, n: 16, r: [[192, 192, 192], [254, 254, 192], [254, 254, 91], [207, 242, 0], [160, 214, 37], [54, 201, 105], [0, 215, 215], [0, 166, 221], [0, 0, 254], [151, 48, 194], [217, 38, 199], [254, 0, 0]],
+    y: [[159, 228, 245, 150], [64, 178, 224, 215], [0, 119, 170, 235], [255, 212, 0, 235], [255, 170, 40, 240], ...Array(7).fill([224, 48, 30, 245])], ad: ['Hafif yağış', 'Orta yağış', 'Orta yağış', 'Kuvvetli yağış', 'Kuvvetli yağış', ...Array(7).fill('Şiddetli yağış')], yok: 'Yağış yok' },
+  dalga: { u: 'https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.3.0&request=GetMap&crs=EPSG:3857&layers=Ewam_reg005x010_fd_sl_SWH', W: 720, adim: 108e5, n: 16, r: [[22, 235, 245], [44, 229, 98], [121, 245, 88], [192, 255, 46], [255, 255, 135], [245, 219, 100], [255, 149, 51], [255, 64, 70], [224, 100, 224], [140, 99, 229]],
+    y: [[90, 169, 230, 200], [94, 200, 216, 215], [127, 220, 176, 220], [200, 224, 122, 225], [255, 224, 138, 230], [255, 192, 112, 235], [255, 149, 96, 240], [242, 96, 110, 240], [176, 72, 184, 245], [140, 50, 160, 245]], ad: ['Yarım metreden alçak dalga', 'Dalga 0,5–1 m', 'Dalga 1–1,5 m', 'Dalga 1,5–2 m', 'Dalga 2–2,5 m', 'Dalga 2,5–3 m', 'Dalga 3–4 m', 'Dalga 4–6 m', 'Dalga 6–8 m', 'Dalga 8 metreden yüksek'], yok: '' },
+  yangin: { u: 'https://maps.effis.emergency.copernicus.eu/gwis?service=WMS&version=1.1.1&request=GetMap&srs=EPSG:3857&layers=ecmwf.fwi', W: 330, adim: 864e5, n: 6, gun: true, r: [[156, 255, 192], [205, 226, 78], [230, 172, 0], [217, 112, 16], [173, 6, 14], [58, 0, 21]],
+    y: [[120, 205, 165, 130], [255, 224, 138, 200], [255, 183, 77, 215], [245, 121, 59, 225], [215, 38, 61, 235], [122, 16, 52, 240]], ad: ['Düşük tehlike', 'Orta tehlike', 'Yüksek tehlike', 'Çok yüksek tehlike', 'Aşırı tehlike', 'Aşırı tehlike'], yok: '' } }
+export function sinifla(d, r) { const s = new Int8Array(d.length / 4).fill(-1); for (let i = 0; i < s.length; i++) { const k = 4 * i; if (d[k + 3] < 128) continue; let en = 900; for (let j = 0; j < r.length; j++) { const u = (d[k] - r[j][0]) ** 2 + (d[k + 1] - r[j][1]) ** 2 + (d[k + 2] - r[j][2]) ** 2; if (u < en) { en = u; s[i] = j } } } return s }
+export const zamanlar = (f, simdi) => { const b = f.gun ? Math.floor((simdi + 108e5) / 864e5) * 864e5 : (Math.floor(simdi / f.adim) + 1) * f.adim; return Array.from({ length: f.n }, (_, i) => b + i * f.adim) }
+const kutu = [2650000, 4060000, 5130000, 5400000], filmler = {}
+export async function filmYap(tur, ilerle) { // [{ m, url, sinif(b, e) }], yarım saat saklanır
+  if (filmler[tur] && Date.now() - filmler[tur].an < 18e5) return filmler[tur].l; const f = FILM[tur], W = f.W, Y = Math.round(W * (kutu[3] - kutu[1]) / (kutu[2] - kutu[0])), z = zamanlar(f, Date.now()), l = Array(z.length).fill(null); let i = 0, biten = 0
+  const kare = async m => {
+    const r = await fetch(`${f.u}&styles=&transparent=true&format=image/png&bbox=${kutu.join()}&width=${W}&height=${Y}&time=${f.gun ? new Date(m).toISOString().slice(0, 10) : new Date(m).toISOString()}`, { signal: AbortSignal.timeout(25000) }); if (!r.ok || !r.headers.get('content-type')?.includes('png')) return null
+    const b = await createImageBitmap(await r.blob()), c = document.createElement('canvas'); c.width = W; c.height = Y; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close(); const im = x.getImageData(0, 0, W, Y), s = sinifla(im.data, f.r)
+    for (let k = 0; k < s.length; k++) { const q = s[k] < 0 ? null : f.y[s[k]], a = k % W, t = k / W | 0; im.data[4 * k + 3] = q ? q[3] * kis(Math.min(a, W - a, (Y - t) * 1.4, t * 1.4) / (W * .06), 0, 1) : 0; if (q) { im.data[4 * k] = q[0]; im.data[4 * k + 1] = q[1]; im.data[4 * k + 2] = q[2] } } x.putImageData(im, 0, 0)
+    const g = document.createElement('canvas'); g.width = 1080; g.height = Math.round(1080 * Y / W); const gx = g.getContext('2d'); gx.imageSmoothingQuality = 'high'; gx.drawImage(c, 0, 0, g.width, g.height); const url = URL.createObjectURL(await new Promise(t => g.toBlob(t, 'image/png')))
+    return { m, url, sinif: (bo, en) => { const a = Math.floor((bo * 111319.4908 - kutu[0]) / (kutu[2] - kutu[0]) * W), t = Math.floor((kutu[3] - 6378137 * my(en)) / (kutu[3] - kutu[1]) * Y); if (a < 0 || t < 0 || a >= W || t >= Y) return null; const v = s[t * W + a]; return v < 0 ? f.yok : f.ad[v] } }
+  }
+  await Promise.all(Array.from({ length: 4 }, async () => { while (i < z.length) { const k = i++; l[k] = await kare(z[k]).catch(() => null); ilerle?.(Math.round(++biten / z.length * 100)) } })); const v = l.filter(Boolean); if (v.length < 2) throw Error('görüntü yok'); filmler[tur]?.l.forEach(k => URL.revokeObjectURL(k.url)); filmler[tur] = { an: Date.now(), l: v }; return v
+}
+
+/* ---------- hava kirliliği: 24 saatlik Avrupa hava kalitesi sayısı ---------- */
+RENK.aqi = [[0, 110, 215, 175], [20, 150, 225, 150], [40, 255, 224, 138], [60, 255, 165, 95], [80, 240, 95, 105], [110, 160, 60, 140]]
+let kir = null
+export async function kirlilik(iller) {
+  if (kir && Date.now() - kir.an < 18e5) return kir; const P = []; for (let a = 0; a < NE; a++) for (let b = 0; b < NB; b++) P.push([E0 + a, B0 + b]); const n = P.length, K = [0, 4, 8, 12, 16, 20, 24]; for (const y of iller) P.push([y[2], y[3]])
+  const d = await getir('https://air-quality-api.open-meteo.com/v1/air-quality?' + new URLSearchParams({ latitude: P.map(p => p[0]).join(), longitude: P.map(p => p[1]).join(), hourly: 'european_aqi', forecast_hours: 25 }), 30000), al = (x, k) => x.hourly.european_aqi[k] ?? 0
+  return kir = { an: Date.now(), saat: K.map(k => Date.parse(d[0].hourly.time[k] + 'Z')), aqi: K.map(k => Float32Array.from(d.slice(0, n), x => al(x, k))), il: iller.map((y, i) => ({ ad: y[0], b: y[3], e: y[2], aqi: K.map(k => al(d[n + i], k)) })) }
+}
