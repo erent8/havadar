@@ -31,7 +31,7 @@ export async function yagisAc() {
     $('yagiskay').oninput = e => { dur(); kare = +e.target.value; yagisCiz() }
     $('yagisoynat').onclick = () => { if (sure) return dur(); $('yagisoynat').textContent = 'Durdur'; sure = setInterval(() => { kare = (kare + 1) % ag.saat.length; yagisCiz() }, 350) }
     yagisCiz()
-  } catch (e) { console.error(e); sekme = null; $('yagiskat').innerHTML = '<p class="soluk">Yağış haritası şu an yüklenemedi. Birazdan yeniden dene.</p>' }
+  } catch (e) { console.error(e); sekme = null; $('yagiskat').innerHTML = '<p class="soluk">Yağış haritası şu an yüklenemedi. Biraz sonra yeniden denenebilir.</p>' }
 }
 export const dur = () => { clearInterval(sure); sure = null; $('yagisoynat').textContent = 'Oynat' }
 export function yagisCiz() {
@@ -75,5 +75,5 @@ export async function isinmaAc(yer) {
     K.onpointermove = K.onclick = e => { const x = l[e.target.closest('g')?.dataset.i]; if (!x) return void (ip.hidden = true); const s = x.v - genel; ip.innerHTML = `<b>${x.y}</b>Ortalamadan ${nf(Math.abs(s), 1)}° ${s > 0 ? 'sıcak' : 'soğuk'}`; ip.hidden = false; ip.style.left = Math.max(8, Math.min(innerWidth - ip.offsetWidth - 8, e.clientX + 14)) + 'px'; ip.style.top = Math.max(8, e.clientY - 60) + 'px' }
     K.onpointerleave = () => { ip.hidden = true }
     $('istablo').hidden = false; $('isveri').innerHTML = `<table><thead><tr><th scope="col">Yıl</th><th scope="col">Ortalamadan fark</th></tr></thead><tbody>${l.map(x => `<tr><td>${x.y}</td><td>${x.v > genel ? '+' : ''}${nf(x.v - genel, 1)}°</td></tr>`).join('')}</tbody></table>`
-  } catch (e) { if (no === iNo) { console.error(e); $('isozet').textContent = 'Uzun yılların verisi şu an alınamadı. Birazdan yeniden dene.' } }
+  } catch (e) { if (no === iNo) { console.error(e); $('isozet').textContent = 'Uzun yılların verisi şu an alınamadı. Biraz sonra yeniden denenebilir.' } }
 }

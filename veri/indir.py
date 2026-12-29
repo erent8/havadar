@@ -49,15 +49,17 @@ def olcum(kod):
              ("latlon", "no"), ("missing", "null"), ("trace", "null"), ("report_type", 3), ("report_type", 4)])))
     return yol.read_bytes().count(b"\n") - 1
 
-def tahmin(kod, ist, model):
-    yol = ONBELLEK / f"{kod}_{model}.json"
+def tahmin(kod, ist, model, ek=False):
+    """ek: ara günlerin yağışı. Güven notu 1-7 günün hepsinde sıcaklık ve yağışa birlikte bakar."""
+    yol = ONBELLEK / f"{kod}_{model}{'_yagis' if ek else ''}.json"
     if yol.exists(): return  # servis eşzamanlı sorguyu sınırlıyor, o yüzden tek sıra
     sira_bekle()
-    deg = [f"temperature_2m_previous_day{g}" for g in range(1, 8)] + [f"precipitation_previous_day{g}" for g in (1, 3, 5)]
+    deg = [f"precipitation_previous_day{g}" for g in (2, 4, 6, 7)] if ek else \
+          [f"temperature_2m_previous_day{g}" for g in range(1, 8)] + [f"precipitation_previous_day{g}" for g in (1, 3, 5)]
     yaz(yol, getir("https://previous-runs-api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(
         dict(latitude=ist["latitude"], longitude=ist["longitude"], elevation=ist["elevation"], hourly=",".join(deg),
              models=model, start_date=BASLANGIC, end_date=BITIS, timezone="GMT"))))
-    print("  tahmin indi:", kod, model, flush=True)
+    print("  tahmin indi:", kod, model, "yağış" if ek else "", flush=True)
 
 def main():
     ONBELLEK.mkdir(parents=True, exist_ok=True)
@@ -70,7 +72,7 @@ def main():
             n = olcum(kod)
             print(kod, n, "rapor" if n >= EN_AZ_RAPOR else "rapor -> atlandı", flush=True)
             if n >= EN_AZ_RAPOR:
-                isler.extend(tahminci.submit(tahmin, kod, liste[kod], m) for m in MODELLER)
+                isler.extend(tahminci.submit(tahmin, kod, liste[kod], m, ek) for m in MODELLER for ek in (False, True))
         for f in [olcumcu.submit(bir, k) for k in sorted(liste, key=lambda k: k != "LTFO")]: f.result()
         for f in isler: f.result()
     print("TAMAM", flush=True)

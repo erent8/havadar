@@ -6,6 +6,7 @@ Kurallar
 - Modeller yalnızca hepsinin tahmini bulunan günlerde kıyaslanır.
 - Kıyas çizgisi "hava aynı kalır": N gün önce ölçülen değer tahmin sayılır.
 - Yağışlı gün: ölçümde en az bir yağış raporu, tahminde toplam en az 1 mm.
+- Güven: tahmin, sıcaklıkta en fazla 2 derece şaştıysa VE yağış var/yok bilgisini doğru verdiyse tutmuş sayılır.
 """
 import io, json, sys
 from pathlib import Path
@@ -59,8 +60,12 @@ def istasyon(kod, klasor):
         h = h.apply(pd.to_numeric, errors="coerce"); bas, son = h.index[0].normalize(), h.index[-24].normalize()
         for g in range(1, 8): thm[m, g] = gunluk_max(h[f"temperature_2m_previous_day{g}"].reindex(saatlik.index))
         p = h[(h.index.hour >= 10) & (h.index.hour <= 18)]  # her değer bir önceki saatin toplamı
-        for g in (1, 3, 5): yag[m, g] = p[f"precipitation_previous_day{g}"].groupby(p.index.normalize()).sum(min_count=9) >= 1
-        for g in (1, 3, 5): yag[m, g] = yag[m, g][p[f"precipitation_previous_day{g}"].groupby(p.index.normalize()).count() == 9]
+        ek = pd.DataFrame(json.loads((klasor / f"{kod}_{model}_yagis.json").read_bytes())["hourly"])
+        ek.index = pd.to_datetime(ek.pop("time")) + pd.Timedelta(hours=3)
+        p = p.join(ek.apply(pd.to_numeric, errors="coerce"))
+        for g in range(1, 8):
+            t = p[f"precipitation_previous_day{g}"].groupby(p.index.normalize()).agg(["sum", "count"])
+            yag[m, g] = t.loc[t["count"] == 9, "sum"] >= 1
     tum = pd.date_range(bas, son); kal = {g: olc.shift(g, freq="D") for g in range(1, 8)}
     d = {"tum": ozet(tum, olc, thm, kal)}
     if d["tum"]["n"][0] < 200: return None
@@ -69,8 +74,15 @@ def istasyon(kod, klasor):
     for g in (1, 3, 5):
         t = pd.DataFrame({m: yag[m, g] for m in KISA.values()}).assign(_o=yagis).reindex(tum).dropna().astype(bool)
         yagmur[g] = {m: [int((t[m] & t._o).sum()), int((t[m] & ~t._o).sum()), int((~t[m] & t._o).sum()), int((~t[m] & ~t._o).sum())] for m in KISA.values()}
+    guven = {m: [] for m in KISA.values()}
+    for g in range(1, 8):
+        t = pd.DataFrame({f"s{m}": thm[m, g] for m in guven} | {f"y{m}": yag[m, g] for m in guven}).reindex(tum).dropna(axis=1, how="all")
+        t = t.assign(_o=olc, _y=yagis).dropna()
+        for m, l in guven.items():
+            var = f"s{m}" in t and f"y{m}" in t and len(t) >= 150
+            l.append(r(100 * (((t[f"s{m}"] - t._o).abs() <= 2) & (t[f"y{m}"].astype(bool) == t._y.astype(bool))).mean(), 0) if var else None)
     dizi = lambda s: [r(x, 1) for x in s.reindex(tum)]
-    return {"ozet": d, "yagmur": yagmur, "gun": {"bas": str(bas.date()), "olcum": dizi(olc),
+    return {"ozet": d, "guven": guven, "yagmur": yagmur, "gun": {"bas": str(bas.date()), "olcum": dizi(olc),
             "tahmin": {m: {str(g): dizi(thm[m, g]) for g in (1, 3, 5)} for m in KISA.values()}}}
 
 def main():
@@ -78,7 +90,7 @@ def main():
     cikis = KOK / "site" / "data"; cikis.mkdir(parents=True, exist_ok=True)
     ag = {s["id"]: duzelt(s) for s in json.loads((klasor / "ag.json").read_bytes())["data"]}; dizin = []
     for kod, (ad, il) in ISTASYONLAR.items():
-        if not all((klasor / f"{kod}_{m}.json").exists() for m in KISA): continue
+        if not all((klasor / f"{kod}_{m}{e}.json").exists() for m in KISA for e in ("", "_yagis")): continue
         k = istasyon(kod, klasor)
         if not k: print(kod, ad, "yetersiz ölçüm, atlandı"); continue
         # Üç model de aynı yöne 3 dereceden çok sapıyorsa istasyonun konumu ya da ölçümü bozuktur
@@ -86,7 +98,8 @@ def main():
         bilgi = {"kod": kod, "ad": ad, "il": il, "enlem": round(ag[kod]["latitude"], 4), "boylam": round(ag[kod]["longitude"], 4), "yukseklik": ag[kod]["elevation"]}
         (cikis / f"{kod}.json").write_text(json.dumps({**bilgi, **k}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         o = k["ozet"]["tum"]
-        dizin.append({**bilgi, "n": o["n"][0], "hata": {m: [c["hata"][i] for i in (0, 2, 4)] for m, c in o["model"].items()}})
+        dizin.append({**bilgi, "n": o["n"][0], "hata": {m: [c["hata"][i] for i in (0, 2, 4)] for m, c in o["model"].items()},
+                      "guven": [max((v[i] for v in k["guven"].values() if v[i] is not None), default=None) for i in range(7)]})
     (cikis / "istasyonlar.json").write_text(json.dumps({"donem": [k["gun"]["bas"], klasor.name], "istasyonlar": dizin}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(len(dizin), "istasyon yazıldı")
 

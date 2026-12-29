@@ -69,10 +69,10 @@ async function yolCiz() {
       return { ad: j === 0 ? yer.ad : j === l.length - 1 ? ad : `${y} çevresi`, t: yazi(t), H, i, s: yolDurumu(H, i) }
     })
     const kotu = d.filter(x => x.s[0] === 3), orta = d.filter(x => x.s[0] === 2), ilk = kotu[0] ?? orta[0], sa = Math.floor(r.saat), dk = Math.round((r.saat - sa) * 6) * 10
-    const soz = !ilk ? 'Yol boyunca önemli bir sorun görünmüyor.' : `${kotu.length ? 'Dikkatli ol.' : 'Yol genel olarak uygun.'} ${ilk.ad.replace(/ çevresi$/, '')} yakınında ${ilk.s[2]}.`
+    const soz = !ilk ? 'Yol boyunca önemli bir sorun görünmüyor.' : `${kotu.length ? 'Yolda dikkat gerekiyor.' : 'Yol genel olarak uygun.'} ${ilk.ad.replace(/ çevresi$/, '')} yakınında ${ilk.s[2]}.`
     K.innerHTML = `<p class="giriscumle">${kac(soz)}</p><p class="soluk">Yaklaşık ${nf(r.km)} km, molasız ${dk === 60 ? sa + 1 : sa} saat${dk && dk < 60 ? ` ${dk} dakika` : ''}.${r.tahmini ? ' Yol bilgisi alınamadı, kuş uçuşu hesaplandı.' : ''}</p>
       <ol class="yol">${d.map((x, j) => `<li><span class="yolsaat">${!j || x.t.slice(0, 10) !== d[j - 1].t.slice(0, 10) ? `<small>${gunSoz(x.t)}</small>` : ''}${saatSoz(x.t)}</span>${simge(kodla(x.H.weather_code[x.i])[0], !!x.H.is_day[x.i], 44)}<span><b>${kac(x.ad)}</b><small><i class="isaret d${x.s[0]}" aria-hidden="true"></i>${x.s[1]}</small></span><b class="yolisi">${nf(x.H.temperature_2m[x.i])}°</b></li>`).join('')}</ol>`
-  } catch (h) { console.warn(h); if (no === yolNo) K.innerHTML = '<p class="soluk">Yol havası şu an alınamadı. Birazdan yeniden dene.</p>' }
+  } catch (h) { console.warn(h); if (no === yolNo) K.innerHTML = '<p class="soluk">Yol havası şu an alınamadı. Biraz sonra yeniden denenebilir.</p>' }
 }
 
 /* ---------- spor ve yürüyüş saati ---------- */
@@ -85,7 +85,7 @@ export function sporCiz(h) {
     const c = l.filter(x => [0, 1].every(k => H.precipitation_probability[x.i + k] < 45 && H.precipitation[x.i + k] < .2 && H.wind_gusts_10m[x.i + k] < 55) && H.apparent_temperature[x.i] > -8 && H.apparent_temperature[x.i] < 36).map(x => ({ x, p: (p(x.i) + p(x.i + 1)) / 2 })).sort((a, b) => a.p - b.p)[0]
     if (!c) return isaretli(3, ad, 'Uygun saat görünmüyor', 'Bugün ve yarın yağış, rüzgâr ya da sıcaklık elverişli değil.')
     const i = c.x.i, t = H.apparent_temperature[i]
-    return isaretli(c.p > 14 ? 2 : 1, ad, `${gunSoz(c.x.t)} ${c.x.sa}.00 – ${c.x.sa + 2}.00`, `Hissedilen ${nf(t)}°, rüzgâr ${nf(H.wind_speed_10m[i])} km/sa.${t < 5 ? ' Sıkı giyin.' : t > 28 ? ' Bol su al.' : ''}`)
+    return isaretli(c.p > 14 ? 2 : 1, ad, `${gunSoz(c.x.t)} ${c.x.sa}.00 – ${c.x.sa + 2}.00`, `Hissedilen ${nf(t)}°, rüzgâr ${nf(H.wind_speed_10m[i])} km/sa.${t < 5 ? ' Kalın kıyafet gerekir.' : t > 28 ? ' Bol su gerekir.' : ''}`)
   }).join('')
 }
 
@@ -105,7 +105,7 @@ export function gokyuzuCiz(h) {
   o.push(isaretli(bul < 30 ? 1 : bul < 65 ? 2 : 3, `Yıldızlar, ${gg ? 'yarın gece' : 'bu gece'}`, bul < 30 ? 'Güzel görünür' : bul < 65 ? 'Ara ara görünür' : 'Bulut kapatır', `Gökyüzünün yaklaşık %${nf(bul)} kadarı bulutlu.${bul < 65 && a.isik > .7 ? ' Ay parlak, sönük yıldızlar zor seçilir.' : ''}`))
   o.push(isaretli(1, 'Ay', a.ad, `Yüzünün %${nf(a.isik * 100)} kadarı aydınlık.`))
   const bg = ms(simdi.slice(0, 10)), y = new Date(bg).getUTCFullYear(), m = YAGMUR.flatMap(([ad, ayi, gun]) => [y, y + 1].map(yy => ({ ad, t: Date.UTC(yy, ayi, gun) }))).filter(x => x.t >= bg).sort((a, b) => a.t - b.t)[0], kalan = Math.round((m.t - bg) / 864e5)
-  o.push(isaretli(kalan <= 7 ? 1 : 2, 'Sıradaki göktaşı yağmuru', `${m.ad}, ${new Date(m.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`, kalan === 0 ? 'En yoğun gecesi bu gece.' : `En yoğun gecesine ${kalan} gün var. Şehir ışıklarından uzaklaş.`))
+  o.push(isaretli(kalan <= 7 ? 1 : 2, 'Sıradaki göktaşı yağmuru', `${m.ad}, ${new Date(m.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`, kalan === 0 ? 'En yoğun gecesi bu gece.' : `En yoğun gecesine ${kalan} gün var. Şehir ışıklarından uzakta daha iyi görülür.`))
   $('gokliste').innerHTML = o.join('')
 }
 
@@ -128,7 +128,7 @@ export async function gecmisAc(yer, h) {
       <ul class="yasam">${isaretli(2, 'En sıcak', `${sic.y}, ${nf(sic.b)}°`, 'Bu tarihte görülen en yüksek değer.')}${isaretli(2, 'En soğuk', `${sog.y}, ${nf(sog.a)}°`, 'Bu tarihte görülen en düşük değer.')}${isaretli(1, 'Yağış', `${v.length} yılın ${yg} tanesinde`, kr ? `${kr} tanesinde kar yağmış.` : 'Kar kaydı yok.')}</ul>
       <details><summary>Tablo olarak gör</summary><div class="tablo"><table><thead><tr><th scope="col">Yıl</th><th scope="col">En yüksek</th><th scope="col">En düşük</th><th scope="col">Yağış</th></tr></thead><tbody>${[...v].reverse().map(x => `<tr><th scope="row">${x.y}</th><td>${nf(x.b)}°</td><td>${nf(x.a)}°</td><td>${nf(x.r, 1)} mm</td></tr>`).join('')}</tbody></table></div></details>`
     const k = $('gecicerik').querySelector('.kaydir'); k.scrollLeft = k.scrollWidth // telefonda bugüne yakın yıllar görünsün
-  } catch (e) { console.warn(e); if (no === gNo) $('gecozet').textContent = 'Eski kayıtlar şu an alınamadı. Birazdan yeniden dene.' }
+  } catch (e) { console.warn(e); if (no === gNo) $('gecozet').textContent = 'Eski kayıtlar şu an alınamadı. Biraz sonra yeniden denenebilir.' }
 }
 
 /* ---------- paylaşım kartı ---------- */
@@ -155,7 +155,7 @@ export async function paylasAc(h, y) {
     const f = new File([b], 'havadar.jpg', { type: 'image/jpeg' }), v = { files: [f], text: `${y.ad} hava durumu\n${location.href}` }
     $('paylasresim').src = kart; $('paylasresim').alt = `${y.ad} hava durumu kartı`; $('paylasresim').hidden = false; $('paylasindir').href = kart; $('paylasindir').hidden = false; $('paylasdurum').textContent = ''
     if (navigator.canShare?.(v)) { $('paylasgonder').hidden = false; $('paylasgonder').onclick = () => navigator.share(v).catch(() => { }) }
-  } catch (e) { console.warn(e); $('paylasdurum').textContent = 'Kart hazırlanamadı. Birazdan yeniden dene.' }
+  } catch (e) { console.warn(e); $('paylasdurum').textContent = 'Kart hazırlanamadı. Biraz sonra yeniden denenebilir.' }
 }
 $('paylaskapat').onclick = () => $('paylaspencere').close()
 $('paylaspencere').onclick = e => { if (e.target === $('paylaspencere')) e.target.close() }
@@ -164,12 +164,12 @@ $('paylaspencere').onclick = e => { if (e.target === $('paylaspencere')) e.targe
 const S = window.speechSynthesis
 const sesler = () => new Promise(r => { const l = S.getVoices(); if (l.length) return r(l); const bit = () => r(S.getVoices()); S.addEventListener('voiceschanged', bit, { once: true }); setTimeout(bit, 1200) })
 export const okunus = s => s.replace(/(\d\d)\.(\d\d)/g, (_, a, b) => `saat ${+a}${+b ? ` ${+b}` : ''}`).replace(/-(\d+)°/g, 'eksi $1 derece').replace(/°/g, ' derece').replace(/%(\d+)/g, 'yüzde $1')
-export function sesDur() { S?.cancel(); $('dinle').setAttribute('aria-pressed', 'false'); $('dinle').textContent = 'Sesli dinle' }
+export function sesDur() { S?.cancel(); $('dinle').setAttribute('aria-pressed', 'false'); $('dinle').textContent = 'Dinle' }
 export async function sesOku(metin) {
-  if (!S) return $('sesnot').textContent = 'Tarayıcın sesli okumayı desteklemiyor.'
+  if (!S) return $('sesnot').textContent = 'Bu tarayıcı sesli okumayı desteklemiyor.'
   if ($('dinle').getAttribute('aria-pressed') === 'true') return sesDur()
   $('sesnot').textContent = ''; const v = (await sesler()).find(v => /^tr/i.test(v.lang))
-  if (!v) return $('sesnot').textContent = 'Cihazında Türkçe ses yok. Cihaz ayarlarından Türkçe konuşma sesini ekleyebilirsin.'
+  if (!v) return $('sesnot').textContent = 'Bu cihazda Türkçe ses yok. Cihaz ayarlarından Türkçe konuşma sesi eklenebilir.'
   const u = new SpeechSynthesisUtterance(okunus(metin)); u.lang = 'tr-TR'; u.voice = v; u.rate = .95; u.onend = u.onerror = sesDur
   S.cancel(); $('dinle').setAttribute('aria-pressed', 'true'); $('dinle').textContent = 'Durdur'; S.speak(u)
 }

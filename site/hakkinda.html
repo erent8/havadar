@@ -19,14 +19,14 @@
     <p>Türkiye’deki havalimanlarının bir yıllık ölçümlerini, o günler için önceden yapılmış tahminlerle karşılaştırdım. Sonucu her günün yanında tek kelimeyle görüyorsun: güven yüksek, orta ya da düşük.</p>
     <dl class="sayilar"><div><dt>Havalimanı</dt><dd id="sist">51</dd></div><div><dt>Hava modeli</dt><dd>3</dd></div><div><dt>Karşılaştırılan süre</dt><dd>1 yıl</dd></div></dl></section>
   <section class="kart"><h2>Nasıl çalışıyor?</h2>
-    <ol><li><b>Ölçüm:</b> Havalimanlarının saatlik hava raporları toplanır.</li><li><b>Tahmin:</b> Avrupa, ABD ve Almanya modellerinin 1 ile 7 gün önceden ürettiği tahminler alınır.</li><li><b>Karşılaştırma:</b> Python programı ikisinin farkını hesaplar. En fazla 2° şaşan tahmin tutmuş sayılır.</li><li><b>Yayın:</b> Sonuçlar küçük dosyalara yazılır. Site bu dosyaları, canlı tahminle birlikte tarayıcında gösterir.</li></ol>
+    <ol><li><b>Ölçüm:</b> Havalimanlarının saatlik hava raporları toplanır.</li><li><b>Tahmin:</b> Avrupa, ABD ve Almanya modellerinin 1 ile 7 gün önceden ürettiği tahminler alınır.</li><li><b>Karşılaştırma:</b> Python programı ikisinin farkını hesaplar. Sıcaklıkta en fazla 2° şaşan ve yağış olup olmayacağını doğru bilen tahmin tutmuş sayılır.</li><li><b>Yayın:</b> Sonuçlar küçük dosyalara yazılır. Site bu dosyaları, canlı tahminle birlikte tarayıcında gösterir.</li></ol>
     <p>Karşılaştırma GitHub üzerinde her ay kendiliğinden yenilenir. Sitenin ayrı bir sunucusu yoktur ve ücretsiz araçlarla çalışır.</p></section>
   <section class="kart"><h2>Yapay zekâ ne yaptı, ben ne yaptım?</h2>
     <p>Kodun büyük kısmını Claude ile yazdım, çizimleri ChatGPT ile ürettim. Fikri, kimin için yapılacağını, hangi özelliklerin gireceğini ve tasarımın yönünü ben belirledim. İlk tasarım fazla akademikti, herkesin anlayacağı bu görünüme birlikte ulaştık.</p></section>
   <section class="kart"><h2>Sınırları</h2>
-    <ul><li>Güven notu yalnız sıcaklık içindir, yağışı kapsamaz.</li><li>En yakın havalimanı şehrine uzaksa sonuç bulunduğun yeri tam yansıtmayabilir.</li><li>Uyarılar tahminden üretilir ve resmî değildir. Resmî uyarılar için <a href="https://www.mgm.gov.tr/">Meteoroloji Genel Müdürlüğü</a>’nü takip et.</li></ul></section>
+    <ul><li>Güven notu geçen yılın sonuçlarına dayanır, tek bir gün için garanti vermez.</li><li>En yakın havalimanı şehrine uzaksa sonuç bulunduğun yeri tam yansıtmayabilir.</li><li>Uyarılar tahminden üretilir ve resmî değildir. Resmî uyarılar için <a href="https://www.mgm.gov.tr/">Meteoroloji Genel Müdürlüğü</a>’nü takip et.</li></ul></section>
   <section class="kart"><h2>Gizlilik</h2>
-    <p>Kayıtlı şehirlerin ve tercihlerin yalnız kendi cihazında durur. Hava bilgisini alabilmek için seçtiğin yerin koordinatı Open-Meteo ve NASA’ya, yol havasına baktığında OSRM’ye gönderilir.</p>
+    <p>Kayıtlı şehirlerin ve tercihlerin yalnız kendi cihazında durur. Hava bilgisini alabilmek için seçtiğin yerin koordinatı Open-Meteo ve NASA’ya, en yakın havalimanının kodu ölçümler için Iowa Environmental Mesonet’e, yol havasına baktığında OSRM’ye gönderilir.</p>
     <p><a href="https://github.com/erent8/havadar">Projenin kodları GitHub’da açık.</a></p></section>
 </main>
 <script type="module">fetch('data/istasyonlar.json').then(r=>r.json()).then(d=>document.getElementById('sist').textContent=d.istasyonlar.length).catch(()=>{})</script>

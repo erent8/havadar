@@ -7,7 +7,7 @@ concurrency: { group: yenile }
 jobs:
   yenile:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,6 +26,7 @@ jobs:
           kotu = [s["kod"] for s in d["istasyonlar"] if min(v[0] for v in s["hata"].values() if v[0] is not None) > 4]
           print(n, "istasyon", d["donem"], "şüpheli:", kotu)
           assert n >= 45, "istasyon sayısı beklenenden az, eski veriler korunuyor"
+          assert sum(s["guven"][0] is not None for s in d["istasyonlar"]) >= 45, "güven notları eksik, eski veriler korunuyor"
           assert not kotu, "olağan dışı hata değeri var, eski veriler korunuyor"
           PY
       - name: Kaydet ve siteyi yayınla

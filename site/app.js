@@ -1,5 +1,6 @@
 import { $, kac, getir, uzaklik, oku, yaz } from './ortak.js'
-import { havaAc, havaVer, karneGeldi, nf as tam } from './hava.js'
+import { havaAc, havaVer, karneGeldi, sahneKur, nf as tam } from './hava.js'
+import { haftaOzeti, haftaKapat, siralamaCiz } from './karne.js'
 import { karsiHazirla, kayakCiz } from './planla.js'
 import { yagisAc, yagisCiz, dur, isinmaAc } from './iklim.js'
 import { haritaAc, haritaCiz } from './yasam.js'
@@ -33,13 +34,13 @@ async function kayitIsi() {
 $('kaydet').onclick = () => { const l = oku('kayitli', []), i = l.findIndex(k => ayniYer(k, simdiki)); i >= 0 ? l.splice(i, 1) : l.unshift(simdiki); yaz('kayitli', l.slice(0, 8)); kayitCiz(); kayitIsi() }
 $('kayitlilar').onclick = e => { const k = oku('kayitli', [])[e.target.closest('button')?.dataset.i]; if (k) ac(k) }
 $('konum').onclick = () => {
-  $('konum').disabled = true; $('konumnot').textContent = 'Konumun alınıyor…'
+  $('konum').disabled = true; $('konumnot').textContent = 'Konum alınıyor…'
   const bitti = m => { $('konum').disabled = false; $('konumnot').textContent = m }
-  if (!navigator.geolocation) return bitti('Tarayıcın konum özelliğini desteklemiyor. Şehrini yazabilirsin.')
+  if (!navigator.geolocation) return bitti('Bu tarayıcı konum özelliğini desteklemiyor. Şehir adı yazılabilir.')
   navigator.geolocation.getCurrentPosition(p => {
     const e = +p.coords.latitude.toFixed(2), b = +p.coords.longitude.toFixed(2), y = yerler.map(y => ({ y, km: uzaklik(e, b, y[2], y[3]) })).sort((a, b) => a.km - b.km)[0]
-    bitti(''); ac({ ad: y.km < 12 ? y.y[0] : `Konumun (${y.y[0]} yakını)`, enlem: e, boylam: b }, false)
-  }, () => bitti('Konum alınamadı. İzin verebilir ya da şehrini yazabilirsin.'), { timeout: 10000, maximumAge: 6e5 })
+    bitti(''); ac({ ad: y.km < 12 ? y.y[0] : `Konum (${y.y[0]} yakını)`, enlem: e, boylam: b }, false)
+  }, () => bitti('Konum alınamadı. Konum izni verilebilir ya da şehir adı yazılabilir.'), { timeout: 10000, maximumAge: 6e5 })
 }
 const BOLGELER = {
   karadeniz: 'Artvin,Rize,Trabzon,Giresun,Ordu,Samsun,Sinop,Kastamonu,Bartın,Zonguldak,Karabük,Bolu,Düzce,Çorum,Amasya,Tokat,Gümüşhane,Bayburt', marmara: 'İstanbul,Kocaeli,Sakarya,Yalova,Bursa,Balıkesir,Çanakkale,Tekirdağ,Edirne,Kırklareli,Bilecik',
@@ -53,6 +54,7 @@ async function ac(y, adres = true) {
   y = { ...y, bolge: bolgeBul(y) }
   const no = ++istek, { s, km } = enYakin(y)
   if (adres) history.replaceState(null, '', '?' + new URLSearchParams({ sehir: y.ad, enlem: y.enlem.toFixed(3), boylam: y.boylam.toFixed(3) }))
+  document.querySelector('main').classList.remove('ilk'); $('karsilama').hidden = true; haftaKapat()
   yaz('yer', y); simdiki = y; kayitCiz()
   havaAc(y); $('karne').hidden = true; $('durum').textContent = 'Karne yükleniyor…'
   try {
@@ -60,8 +62,8 @@ async function ac(y, adres = true) {
     if (no !== istek) return
     veri = v; yer = { ...y, km }; sec.model = enIyi(v.ozet.tum, 0)
     $('durum').textContent = ''; $('karne').hidden = false; if ($('meraklisi').open) ciz()
-    if (km <= 150) karneGeldi(v)
-  } catch { if (no === istek) $('durum').textContent = 'Karne açılamadı. İnternet bağlantını kontrol edip şehri yeniden seç.' }
+    if (km <= 150) { karneGeldi(v); haftaOzeti(v) }
+  } catch { if (no === istek) $('durum').textContent = 'Karne açılamadı. Bağlantı gelince şehir yeniden seçilebilir.' }
 }
 
 /* ---------- çizim yardımcıları ---------- */
@@ -167,7 +169,7 @@ function yagmur() {
   const [h, , k, d] = y.ecmwf, yagan = h + k, toplam = y.ecmwf.reduce((a, b) => a + b)
   const iyi = ms.filter(m => y[m][0] + y[m][1] >= 10).sort((a, b) => oran(y[b][0], y[b][1]) - oran(y[a][0], y[a][1]))[0]
   $('b3').textContent = iyi ? `“Yarın yağış var” dendiğinde 10 seferin yaklaşık ${Math.round(oran(y[iyi][0], y[iyi][1]) / 10)} tanesinde yağdı` : 'Yarın yağış var dendiğinde yağdı mı?'
-  $('yagmuraciklama').textContent = `Bir gün önceden yapılan tahminler, tüm yıl. ${toplam} günün ${yagan} tanesinde gündüz yağış raporlandı.` + (iyi ? ` Başlıktaki sonuç ${MODEL[iyi]} modeline ait.` : '') + (yagan < 20 ? ' Yağışlı gün az olduğu için oranlara temkinli bak.' : '')
+  $('yagmuraciklama').textContent = `Bir gün önceden yapılan tahminler, tüm yıl. ${toplam} günün ${yagan} tanesinde gündüz yağış raporlandı.` + (iyi ? ` Başlıktaki sonuç ${MODEL[iyi]} modeline ait.` : '') + (yagan < 20 ? ' Yağışlı gün az olduğu için oranlar kesin sayılmamalı.' : '')
   const grup = (ad, f, acik) => `<div><h4>${ad}</h4>${ms.map(m => { const [a, b] = f(y[m]), o = oran(a, b); return `<div class="cubuk" data-ip="${kac(`<b>${MODEL[m]}</b>${acik(a, a + b)}`)}"><span>${MODEL[m]}</span><span class="ray"><i style="width:${o ?? 0}%;background:var(--${m})"></i></span><span>${o == null ? '–' : '%' + Math.round(o)}</span></div>` }).join('')}</div>`
   const G = $('g3')
   G.innerHTML = grup('Yağış dedi, gerçekten yağdı', v => [v[0], v[1]], (a, t) => `Yağış dediği ${t} günün ${a} tanesinde yağdı.`) + grup('Yağan günleri önceden bildi', v => [v[0], v[2]], (a, t) => `Yağış olan ${t} günün ${a} tanesini bildi.`)
@@ -226,7 +228,7 @@ async function ara(q) {
   for (const u of uzak) if (!hepsi.some(o => ayni(o, u))) hepsi.push(u)
   oneri = hepsi.slice(0, 6); aktif = oneri.length ? Math.max(0, oneri.indexOf(secili)) : -1
   if (bekleyen && oneri.length) return secOneri(0)
-  goster(hata ? 'Şehir araması şu an yanıt vermiyor. En yakın ilin adını yaz.' : 'Türkiye’de bu adla bir yer bulunamadı.')
+  goster(hata ? 'Şehir araması şu an yanıt vermiyor. En yakın ilin adı yazılabilir.' : 'Türkiye’de bu adla bir yer bulunamadı.')
 }
 const secOneri = i => { const o = oneri[i]; if (!o) return; arama++; bekleyen = false; giris.value = o.ad; kapat(); ac(o) }
 giris.oninput = () => { arama++; bekleyen = false; const q = giris.value.trim(); q.length < 2 ? kapat() : ara(q) }
@@ -247,7 +249,7 @@ let bolum = 'bugun', isinanYer = null, gecmisYer = null
 function bolumDoldur() {
   if (!simdiki) return
   if (bolum !== 'harita') dur()
-  else { haritaCiz(); yagisAc() }
+  else { haritaCiz(); yagisAc(); siralamaCiz(dizin.istasyonlar, enYakin(simdiki).km <= 150 ? enYakin(simdiki).s.kod : null, () => getir('data/harita.json')) }
   if (bolum === 'planla') { kayakCiz(simdiki); const h = havaVer(); yolHazirla(yerler, simdiki); if (h) karsiHazirla(yerler, simdiki, h) }
   if (bolum === 'iklim' && havaVer() && gecmisYer !== simdiki) { gecmisYer = simdiki; gecmisAc(simdiki, havaVer()) }
   if (bolum === 'iklim') { if (isinanYer !== simdiki) { isinanYer = simdiki; isinmaAc(simdiki) } else $('isinma').yeniden?.(); if (veri && $('meraklisi').open) ciz() }
@@ -269,6 +271,14 @@ $('dinle').onclick = () => { const h = havaVer(); if (h) sesOku(`${simdiki.ad}. 
 $('onerihepsi').onclick = () => { const a = $('onerikart').classList.toggle('hepsi'); $('onerihepsi').textContent = a ? 'Daha az göster' : 'Tüm önerileri göster' }
 addEventListener('yaziboy', () => { if (bolum !== 'bugun') bolumDoldur() })
 
+/* ---------- ilk giriş: hangi şehir? ---------- */
+const BUYUK = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Adana', 'Konya', 'Gaziantep', 'Trabzon', 'Samsun', 'Diyarbakır', 'Erzurum']
+function karsila() {
+  document.querySelector('main').classList.add('ilk'); $('karsilama').hidden = false; sahneKur('karadeniz', 'acik', true)
+  $('buyuksehirler').innerHTML = BUYUK.map(a => `<button type="button">${a}</button>`).join('')
+  $('buyuksehirler').onclick = e => { const y = yerler.find(y => !y[1] && y[0] === e.target.closest('button')?.textContent); if (y) ac({ ad: y[0], enlem: y[2], boylam: y[3] }) }
+}
+
 /* ---------- tema ve başlangıç ---------- */
 const koyu = () => (document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark'
 const temaYaz = () => $('tema').textContent = koyu() ? 'Açık tema' : 'Koyu tema'
@@ -283,6 +293,7 @@ try {
   // Harita görünür olunca yüklensin
   new IntersectionObserver((e, g) => { if (e.some(x => x.isIntersecting)) { g.disconnect(); haritaAc(yerler, y => { bolumAc('bugun', false); ac(y) }) } }, { rootMargin: '400px' }).observe($('haritakart')); kayitIsi()
   const son = oku('yer', null)
-  await ac(p.get('sehir') && isFinite(e) && isFinite(b) ? { ad: p.get('sehir').slice(0, 60), enlem: e, boylam: b } : son?.ad && isFinite(son.enlem) && isFinite(son.boylam) ? son : { ad: 'İstanbul', enlem: 41.0138, boylam: 28.9497 }, false)
-} catch { $('durum').textContent = 'Veriler yüklenemedi. Sayfayı yenilemeyi dene.' }
+  const ilk = p.get('sehir') && isFinite(e) && isFinite(b) ? { ad: p.get('sehir').slice(0, 60), enlem: e, boylam: b } : son?.ad && isFinite(son.enlem) && isFinite(son.boylam) ? son : null
+  if (ilk) await ac(ilk, false); else karsila()
+} catch { $('durum').textContent = 'Veriler yüklenemedi. Biraz sonra yeniden denenebilir.' }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { })
