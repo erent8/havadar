@@ -1,0 +1,124 @@
+// Keşfet: doğum günü havası, şehir düellosu, yarını tahmin et, hava günlüğü ve paylaşım kartı. Kişisel kayıtlar yalnız telefonda durur.
+import { $, kac, getir, oku, yaz } from './ortak.js'
+import { simge, ay, ayAdi, ayCiz } from './sahne.js'
+import { karneAl, sonGunler } from './soz.js'
+const ARSIV = 'https://archive-api.open-meteo.com/v1/archive?', GUN = 864e5, duz = s => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').trim()
+const tarih = (g, o = { day: 'numeric', month: 'long', year: 'numeric' }) => new Date(g + 'T00:00Z').toLocaleDateString('tr-TR', { ...o, timeZone: 'UTC' }), ekle = (g, n) => new Date(Date.parse(g) + n * GUN).toISOString().slice(0, 10)
+const orta = l => l.reduce((a, b) => a + b, 0) / l.length
+
+/* ---------- saf hesaplar ---------- */
+export function yasGunleri(dogum, sonGun) { // doğum gününden bugüne her yaş günü; 29 Şubat, artık olmayan yılda 28 Şubat olur
+  const l = [], [y, a] = dogum.split('-'), g = dogum.slice(8); for (let k = +y; ; k++) { const artik = k % 4 === 0 && k % 100 !== 0 || k % 400 === 0, t = `${k}-${a}-${a === '02' && g === '29' && !artik ? '28' : g}`; if (t > sonGun) return l; l.push(t) }
+}
+export const oyunSonucu = (t, x) => { const b = Math.abs(t - x.ob), h = Math.abs(x.tb - x.ob); return { ben: b, havadar: h, s: Math.abs(b - h) < .05 ? 'berabere' : b < h ? 'kazandi' : 'kaybetti' } }
+export const KONU = { sicak: ['Sıcaklık', 'daha sıcak', '°', 'temperature_2m_max', orta], yagmur: ['Yağış', 'daha yağışlı', ' mm', 'precipitation_sum', l => l.reduce((a, b) => a + b, 0)], gunes: ['Güneş', 'daha güneşli', ' saat', 'sunshine_duration', l => orta(l) / 3600], ruzgar: ['Rüzgâr', 'daha rüzgârlı', ' km/sa', 'wind_gusts_10m_max', orta] }
+export function aylik(d, konu) { const [, , , ad, f] = KONU[konu], m = new Map; d.time.forEach((t, i) => { const v = d[ad][i]; if (v != null) m.set(t.slice(0, 7), [...(m.get(t.slice(0, 7)) ?? []), v]) }); return [...m].map(([a, l]) => [a, f(l)]) }
+export const RUH = [['Harika', '#93e6c4'], ['İyi', '#a9d8ff'], ['İdare eder', '#ffe6a8'], ['Kötü', '#ffc08f'], ['Berbat', '#f79a9a']]
+export function gunlukOzet(g) { const l = Object.values(g); if (l.length < 5) return null; const iyi = l.filter(x => x[0] <= 1); return { n: l.length, iyi: iyi.length, ort: iyi.length >= 3 ? orta(iyi.map(x => x[1])) : null } }
+
+/* ---------- ekran ---------- */
+export function kur(B) { // B: yeni.js'nin paylaştığı yardımcılar
+  const { nf, renk, kodla, belir, kagitAc, bolge, trYaz, kar2, hex, bildir } = B, bugun = () => trYaz(Date.now()).slice(0, 10), depo = new Map
+  const etiket = y => y[1] ? `${y[0]}, ${y[1]}` : y[0], bul = s => { const q = duz(s); return q ? B.yerler().find(y => duz(etiket(y)) === q) ?? B.yerler().find(y => duz(y[0]) === q) ?? B.yerler().find(y => duz(y[0]).startsWith(q)) : null }
+  const liste = () => { if (!$('yerliste')) { const d = document.createElement('datalist'); d.id = 'yerliste'; d.innerHTML = B.yerler().map(y => `<option value="${kac(etiket(y))}">`).join(''); document.body.append(d); return } }
+  const secili = () => { const y = B.yer(), v = B.yerler().find(x => x[0] === y.ad && Math.abs(x[2] - y.enlem) < .3); return v ? etiket(v) : y.ad }
+  const yerBul = s => { const y = B.yer(); return duz(s) === duz(secili()) ? [y.ad, '', y.enlem, y.boylam] : bul(s) }
+
+  function kutular() {
+    const e = ay(Date.now()).evre, g = oku('gunluk', {}), t = bugun(), o = oyunDurum(), son7 = Array.from({ length: 7 }, (_, i) => g[ekle(t, i - 6)])
+    $('kesifler').innerHTML = [['dogum', 'Doğum günü havası', 'O gün hava nasıldı?', ayCiz(e)], ['duello', 'Şehir düellosu', 'Hangi şehir daha sıcak?', '<span class="vs"><i></i><i></i></span>'], ['oyun', 'Yarını tahmin et', o.alt, `<span class="hedef">${o.buyuk}</span>`], ['gunluk', 'Hava günlüğü', g[t] ? `Bugün: ${RUH[g[t][0]][0]}` : 'Bugün hava nasıldı?', `<span class="yedi">${son7.map(x => `<i style="${x ? `background:${RUH[x[0]][1]}` : ''}"></i>`).join('')}</span>`]]
+      .map(([k, a, s, c]) => `<button type="button" class="kesif k-${k}" data-k="${k}"><span class="res" aria-hidden="true">${c}</span><b>${a}</b><small>${s}</small></button>`).join('')
+  }
+  $('kesifler').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) ({ dogum, duello, oyun, gunluk })[k]() }
+  $('paylasbugun').onclick = () => { const D = B.D(), C = B.C(), i = B.g0(), [ad, r] = bolge(); paylas({ ust: tarih(bugun(), { day: 'numeric', month: 'long', weekday: 'long' }), sehir: B.yer().ad, buyuk: nf(C.temperature_2m) + '°', alt: kodla(C.weather_code)[1], satir: [`En yüksek ${nf(D.temperature_2m_max[i])}°, en düşük ${nf(D.temperature_2m_min[i])}°`], renk: C.temperature_2m, cizim: r, gece: !C.is_day }) }
+
+  /* doğum günü */
+  function dogum() {
+    liste(); const k = oku('dogum', {}), son = ekle(bugun(), -8)
+    kagitAc(`<h2>Doğum günü havası</h2><p>Doğulan gün ve sonraki her yaş gününde hava nasıldı?</p><label class="alan">Doğum tarihi<input type="date" id="dt" min="1940-01-01" max="${son}" value="${k.t ?? ''}"></label><label class="alan">Doğum yeri<input type="text" id="dy" list="yerliste" autocomplete="off" value="${kac(k.y ?? secili())}"></label><button type="button" class="dugme" id="dgo">Göster</button><div id="dsonuc" aria-live="polite"></div>`)
+    $('dy').onfocus = e => e.target.select(); $('dgo').onclick = async () => {
+      const t = $('dt').value, y = yerBul($('dy').value), S = $('dsonuc'); if (!t || t < '1940-01-01' || t > son) return S.innerHTML = '<p>1940 ile geçen hafta arasında bir tarih seçilmeli.</p>'; if (!y) return S.innerHTML = '<p>Bu adla bir yer bulunamadı.</p>'
+      yaz('dogum', { t, y: $('dy').value }); S.innerHTML = '<p>Eski kayıtlara bakılıyor…</p>'; $('dgo').disabled = true
+      try { const v = await dogumAl(t, y, son); if (!$('dsonuc')) return; dogumCiz(t, y, v) } catch (e) { console.warn(e); if ($('dsonuc')) $('dsonuc').innerHTML = '<p>Eski kayıtlar şu an alınamadı. Biraz sonra yeniden denenebilir.</p>' } finally { if ($('dgo')) $('dgo').disabled = false }
+    }
+  }
+  async function dogumAl(t, y, son) {
+    const ad = 'd' + t + y[2] + y[3]; if (depo.has(ad)) return depo.get(ad); const l = yasGunleri(t, son), n = x => l.map(() => x).join()
+    const r = [].concat(await getir(ARSIV + new URLSearchParams({ latitude: n(y[2]), longitude: n(y[3]), start_date: l.join(), end_date: l.join(), daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,weather_code', models: 'era5_seamless', timezone: 'Europe/Istanbul' }), 30000)).map((x, i) => ({ g: l[i], mx: x.daily.temperature_2m_max[0], mn: x.daily.temperature_2m_min[0], mm: x.daily.precipitation_sum[0] ?? 0, kar: x.daily.snowfall_sum[0] ?? 0, k: x.daily.weather_code[0] })).filter(x => x.mx != null)
+    if (r[0]?.g !== t) throw Error('gün yok'); depo.set(ad, r); return r
+  }
+  function dogumCiz(t, y, v) {
+    const a = v[0], m = ay(Date.parse(t + 'T19:00Z'), y[2], y[3]), [tur, soz] = kodla(a.k ?? 1), s = [...v].sort((p, q) => p.mx - q.mx), yag = v.filter(x => x.mm >= 1).length, kar = v.filter(x => x.kar >= 1).length, mn = s[0].mx - 1, mx = s.at(-1).mx + 1, W = 340, X = i => v.length > 1 ? 8 + i * (W - 16) / (v.length - 1) : W / 2, Y = q => 10 + (mx - q) / (mx - mn) * 84
+    $('dsonuc').innerHTML = `<div class="dkart" style="--r:${renk(a.mx)}"><div><small>${tarih(t, { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' })}</small><strong>${nf(a.mx)}°</strong><b>${soz}</b><small>${kac(y[0])}, gece ${nf(a.mn)}°${a.kar >= 1 ? `, ${nf(a.kar)} cm kar` : a.mm >= 1 ? `, ${nf(a.mm)} mm yağış` : ''}</small></div><div class="day">${ayCiz(m.evre)}<small>${ayAdi(m.evre)}</small></div></div>`
+      + (v.length > 1 ? `<h3>Her yaş gününde</h3><svg class="dg" viewBox="0 0 ${W} 104" aria-hidden="true"><path d="M${v.map((x, i) => X(i).toFixed(1) + ' ' + Y(x.mx).toFixed(1)).join('L')}"/>${v.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x.mx).toFixed(1)}" r="${v.length > 45 ? 3 : 4.5}" fill="${renk(x.mx)}"/>`).join('')}<circle id="dsec" r="8.500"/></svg><input type="range" id="dyas" min="0" max="${v.length - 1}" value="${v.length - 1}" aria-label="Yaş"><p class="dyaz" id="dyaz"></p><p>En sıcak yaş günü ${s.at(-1).g.slice(0, 4)}, ${nf(s.at(-1).mx)}°. En soğuğu ${s[0].g.slice(0, 4)}, ${nf(s[0].mx)}°. ${v.length} günün ${yag ? `${yag} tanesi yağışlı` : 'hiçbiri yağışlı değil'}${kar ? `, ${kar} tanesi karlı` : ''}.</p>` : '') + '<button type="button" class="dugme" id="dpay">Kartını yap</button><p><small>Değerler o günün hava modeli kaydından gelir, gerçek ölçümden birkaç derece farklı olabilir. Tarih ve yer yalnız bu cihazda saklanır.</small></p>'
+    const sec = i => { const x = v[i]; $('dsec').setAttribute('cx', X(i)); $('dsec').setAttribute('cy', Y(x.mx)); $('dyaz').innerHTML = `<b>${i ? `${i} yaş` : 'Doğum'}, ${x.g.slice(0, 4)}</b><span>${nf(x.mx)}°, ${kodla(x.k ?? 1)[1].toLocaleLowerCase('tr')}</span>` }
+    if (v.length > 1) { sec(v.length - 1); $('dyas').oninput = e => sec(+e.target.value) } belir($('dsonuc'), 18); $('dsonuc').scrollIntoView({ behavior: B.yavas ? 'auto' : 'smooth', block: 'start' })
+    $('dpay').onclick = () => paylas({ ust: tarih(t), sehir: y[0], buyuk: nf(a.mx) + '°', alt: soz, satir: ['Doğduğum gün hava böyleydi', `O gece ay: ${ayAdi(m.evre).toLocaleLowerCase('tr')}`], renk: a.mx, evre: m.evre, cizim: bolge({ enlem: y[2], boylam: y[3] }, t.slice(5), true, a.kar >= 1)[1] }, dogum)
+  }
+
+  /* şehir düellosu */
+  let konu = 'sicak'
+  function duello() {
+    liste(); const b = B.yer().ad === 'Ankara' ? 'İzmir' : 'Ankara'
+    kagitAc(`<h2>Şehir düellosu</h2><div class="ikiyer"><label class="alan">Birinci<input type="text" id="v1" list="yerliste" autocomplete="off" value="${kac(secili())}"></label><label class="alan">İkinci<input type="text" id="v2" list="yerliste" autocomplete="off" value="${kac(oku('rakip', b))}"></label></div><div class="turler konular" id="konular" role="group" aria-label="Konu">${Object.entries(KONU).map(([k, x]) => `<button type="button" data-k="${k}">${x[0]}</button>`).join('')}</div><div id="vsonuc" aria-live="polite"></div>`)
+    for (const i of ['v1', 'v2']) { $(i).onfocus = e => e.target.select(); $(i).onchange = duelloCiz } $('konular').onclick = e => { const k = e.target.dataset.k; if (k) { konu = k; duelloCiz() } }; duelloCiz()
+  }
+  let vno = 0
+  async function duelloCiz() {
+    const no = ++vno, S = $('vsonuc'), a = yerBul($('v1').value), b = yerBul($('v2').value); for (const x of $('konular').children) x.setAttribute('aria-pressed', x.dataset.k === konu); B.kayan($('konular')); if (!a || !b) return S.innerHTML = '<p>Bu adla bir yer bulunamadı.</p>'; if (a[2] === b[2] && a[3] === b[3]) return S.innerHTML = '<p>İki farklı yer seçilmeli.</p>'
+    yaz('rakip', $('v2').value); const ay1 = bugun().slice(0, 8) + '01', son = ekle(ay1, -1), bas = `${+son.slice(0, 4) - (son.slice(5, 7) === '12' ? 0 : 1)}-${String(+son.slice(5, 7) % 12 + 1).padStart(2, '0')}-01`, ad = 'v' + [a[2], a[3], b[2], b[3]]; let r = depo.get(ad)
+    if (!r) { S.innerHTML = '<p>Son 12 ay karşılaştırılıyor…</p>'; try { r = await getir(ARSIV + new URLSearchParams({ latitude: `${a[2]},${b[2]}`, longitude: `${a[3]},${b[3]}`, start_date: bas, end_date: son, daily: Object.values(KONU).map(x => x[3]).join(), timezone: 'Europe/Istanbul' }), 30000); depo.set(ad, r) } catch { if (no === vno && $('vsonuc')) S.innerHTML = '<p>Kayıtlar şu an alınamadı.</p>'; return } } if (no !== vno || !$('vsonuc')) return
+    const [, soz, br, , f] = KONU[konu], A = aylik(r[0].daily, konu), Z = aylik(r[1].daily, konu), ha = konu === 'gunes' ? 1 : 0, yuv = v => Math.round(v * 10 ** ha) / 10 ** ha, fark = A.map((x, i) => yuv(x[1]) - yuv(Z[i][1])), en = Math.max(...fark.map(Math.abs)) || 1, p = fark.filter(x => x > 0).length, q = fark.filter(x => x < 0).length, gun = d => f(d[KONU[konu][3]].filter(x => x != null))
+    S.innerHTML = `<div class="skor"><div class="${p > q ? 'onde' : ''}"><strong>${p}</strong><span>${kac(a[0])}</span></div><div class="${q > p ? 'onde' : ''}"><strong>${q}</strong><span>${kac(b[0])}</span></div></div><p class="buyuk">${p === q ? 'Berabere.' : `${kac(p > q ? a[0] : b[0])} son 12 ayın ${Math.max(p, q)} tanesinde ${soz}.`}</p><ul class="halat">${A.map(([m, v], i) => `<li><b>${nf(v, ha)}</b><span class="ip" aria-hidden="true"><i class="${fark[i] >= 0 ? 'sol' : 'sag'}" style="--g:${(Math.abs(fark[i]) / en * 50).toFixed(1)}%"></i><em>${tarih(m + '-01', { month: 'short' })}</em></span><b>${nf(Z[i][1], ha)}</b></li>`).join('')}</ul><p>${konu === 'yagmur' ? 'Bir yılda toplam' : konu === 'gunes' ? 'Günde ortalama güneş' : konu === 'ruzgar' ? 'Günlük en sert rüzgâr, ortalama' : 'Gündüz sıcaklığı, ortalama'}: ${kac(a[0])} ${nf(gun(r[0].daily), ha)}${br}, ${kac(b[0])} ${nf(gun(r[1].daily), ha)}${br}.</p><button type="button" class="dugme" id="vpay">Kartını yap</button><p><small>Çubuk, o ay önde olan şehre doğru uzar. Eşit aylar sayılmaz. Değerler hava modeli kaydından gelir.</small></p>`
+    if (!B.yavas) [...S.querySelectorAll('.ip i')].forEach((e, i) => e.animate([{ width: 0 }, {}], { duration: 620, delay: i * 26, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'backwards' }))
+    $('vpay').onclick = () => paylas({ ust: 'Şehir düellosu', sehir: `${a[0]} – ${b[0]}`, buyuk: `${p}–${q}`, alt: KONU[konu][0], satir: [p === q ? 'Son 12 ay berabere' : `${p > q ? a[0] : b[0]} ${Math.max(p, q)} ayda ${soz}`], renk: konu === 'yagmur' ? 2 : konu === 'ruzgar' ? 9 : 24, cizim: bolge(p >= q ? { enlem: a[2], boylam: a[3] } : { enlem: b[2], boylam: b[3] })[1] }, duello)
+  }
+
+  /* yarını tahmin et: ölçüm ve rakip, "dün ne dedik" ile aynı kaynaktan */
+  const oyunOku = () => oku('oyun', []), sayac = l => { const b = l.filter(x => x.s); let seri = 0; for (const x of [...b].reverse()) { if (x.s !== 'kazandi') break; seri++ } return { n: b.length, k: b.filter(x => x.s === 'kazandi').length, y: b.filter(x => x.s === 'kaybetti').length, seri } }
+  function oyunDurum() { const l = oyunOku(), y = ekle(bugun(), 1), t = l.find(x => x.g === y), s = sayac(l); return { buyuk: t ? t.t + '°' : '?', alt: t ? 'Tahmin kaydedildi' : s.n ? `${s.k} galibiyet, ${s.y} yenilgi` : 'Havadar\'ı yenmek mümkün mü?' } }
+  async function sonucla() { // geceki ölçümle bekleyen tahminleri kapatır
+    const l = oyunOku(); if (!l.some(x => !x.s && x.g < bugun())) return; const h = await sonGunler().catch(() => null); if (!h) return
+    for (const x of l) if (!x.s && x.g < bugun()) { const o = h.istasyon[x.kod]?.find(v => v.g === x.g); if (o) Object.assign(x, { ob: o.ob, tb: o.tb, s: oyunSonucu(x.t, o).s }); else if (x.g < ekle(bugun(), -7)) x.s = 'olcumyok' } yaz('oyun', l)
+  }
+  const ROZET = [['İlk galibiyet', s => s.k >= 1], ['Üst üste 3', (s, l) => l.some((_, i) => i > 1 && [0, 1, 2].every(j => l[i - j].s === 'kazandi'))], ['10 tahmin', s => s.n >= 10], ['30 tahmin', s => s.n >= 30]]
+  async function oyun() {
+    kagitAc('<h2>Yarını tahmin et</h2><div id="oic"><p>Son ölçüme bakılıyor…</p></div>'); let k; try { await sonucla(); const y = B.yer(); k = await karneAl(y.enlem, y.boylam) } catch { } if (!$('oic')) return; if (!k) return $('oic').innerHTML = '<p>Ölçüm şu an alınamadı. Biraz sonra yeniden denenebilir.</p>'
+    const g = ekle(bugun(), 1), l = oyunOku(), t = l.find(x => x.g === g), son = k.l.at(-1), b = Math.round(son.ob), kod = t?.kod ?? k.kod, ad = t?.ad ?? k.ad, bitti = l.filter(x => ['kazandi', 'kaybetti', 'berabere'].includes(x.s)), s = sayac(bitti), dg = t?.t ?? b
+    $('oic').innerHTML = `<p>${tarih(g, { weekday: 'long', day: 'numeric', month: 'long' })}, ${kac(ad)} Havalimanı'nda en yüksek sıcaklık kaç derece olur?</p><output class="otahmin" id="ot" style="color:${renk(dg)}">${dg}°</output><input type="range" id="or" min="${Math.min(b, dg) - 14}" max="${Math.max(b, dg) + 14}" value="${dg}" aria-label="Sıcaklık tahmini"><p class="orta2">${kac(k.ad)}, ${tarih(son.g, { weekday: 'long' })} ölçülen: ${nf(son.ob)}°</p><button type="button" class="dugme" id="ok2">${t ? 'Tahmini değiştir' : 'Tahmini kaydet'}</button><p id="onot" role="status">${t ? `Kayıtlı tahmin ${t.t}°. Gece yarısına kadar değiştirilebilir.` : ''}</p>`
+      + (bitti.length ? `<div class="skor"><div class="${s.k > s.y ? 'onde' : ''}"><strong>${s.k}</strong><span>Oyuncu</span></div><div class="${s.y > s.k ? 'onde' : ''}"><strong>${s.y}</strong><span>Havadar</span></div></div><ul class="osonuc">${bitti.slice(-5).reverse().map(x => `<li class="${x.s}"><span><b>${tarih(x.g, { weekday: 'short', day: 'numeric', month: 'short' })}</b><small>Tahmin ${x.t}°, Havadar ${nf(x.tb, 1)}°, ölçülen ${nf(x.ob)}°</small></span><em>${{ kazandi: 'Kazandı', kaybetti: 'Havadar kazandı', berabere: 'Berabere' }[x.s]}</em></li>`).join('')}</ul>` : '') + `<div class="rozetler">${ROZET.map(([a, f]) => `<span class="${f(s, bitti) ? 'var' : ''}">${a}</span>`).join('')}</div><p><small>Ölçülene daha yakın olan kazanır. Saat 09.00 ile 18.00 arasına bakılır. Sonuç, ertesi gece ölçümler gelince çıkar.</small></p>`
+    $('or').oninput = e => { $('ot').textContent = e.target.value + '°'; $('ot').style.color = renk(+e.target.value) }
+    $('ok2').onclick = () => { if (ekle(bugun(), 1) !== g) return oyun(); const v = +$('or').value, y = oyunOku().filter(x => x.g !== g); y.push({ g, kod, ad, t: v }); yaz('oyun', y.slice(-400)); $('ok2').textContent = 'Tahmini değiştir'; $('onot').textContent = `${v}° kaydedildi. Sonuç ${tarih(ekle(g, 1), { weekday: 'long' })} sabahı burada.`; belir($('onot')); kutular() }
+  }
+
+  /* hava günlüğü */
+  function gunluk(ayi = bugun().slice(0, 7)) {
+    const g = oku('gunluk', {}), t = bugun(), ilk = ayi + '-01', bos = (new Date(ilk + 'T00:00Z').getUTCDay() + 6) % 7, n = new Date(Date.UTC(+ayi.slice(0, 4), +ayi.slice(5), 0)).getUTCDate(), o = gunlukOzet(g), ayDeg = d => new Date(Date.UTC(+ayi.slice(0, 4), +ayi.slice(5) - 1 + d, 1)).toISOString().slice(0, 7)
+    kagitAc(`<h2>Hava günlüğü</h2><p>${kac(B.yer().ad)} için bugün hava nasıldı?</p><div class="ruh" id="ruh">${RUH.map(([a, c], i) => `<button type="button" data-i="${i}" aria-pressed="${g[t]?.[0] === i}" style="--r:${c}"><i>${YUZ[i]}</i>${a}</button>`).join('')}</div><div class="aybas"><button type="button" class="yuvar" id="ao" aria-label="Önceki ay"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h3>${tarih(ilk, { month: 'long', year: 'numeric' })}</h3><button type="button" class="yuvar" id="as" aria-label="Sonraki ay" ${ayi >= t.slice(0, 7) ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="takvim">${['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].map(x => `<small>${x}</small>`).join('')}${'<span></span>'.repeat(bos)}${Array.from({ length: n }, (_, i) => { const d = `${ayi}-${String(i + 1).padStart(2, '0')}`, x = g[d]; return `<button type="button" data-g="${d}" ${x ? `style="--r:${RUH[x[0]][1]}" class="dolu"` : 'disabled'}${d === t ? ' aria-current="date"' : ''}>${i + 1}</button>` }).join('')}</div><p id="gnot" role="status">${o ? `${o.n} günün ${o.iyi} tanesi harika ya da iyi.${o.ort != null ? ` Sevilen günlerin ortalaması ${nf(o.ort)}°.` : ''}` : 'Beş gün işaretlenince burada özet çıkar.'}</p><p><small>Günlük yalnız bu cihazda durur. Tarayıcı verileri silinirse günlük de silinir.</small></p>`)
+    $('ruh').onclick = e => { const i = e.target.closest('button')?.dataset.i; if (i == null) return; const v = oku('gunluk', {}); if (v[t]?.[0] === +i) delete v[t]; else v[t] = [+i, Math.round(B.D().temperature_2m_max[B.g0()]), kodla(B.D().weather_code[B.g0()])[0], B.yer().ad]; yaz('gunluk', v); gunluk(t.slice(0, 7)); kutular() }
+    $('ao').onclick = () => gunluk(ayDeg(-1)); $('as').onclick = () => gunluk(ayDeg(1))
+    $('kagitic').querySelector('.takvim').onclick = e => { const d = e.target.dataset.g, x = g[d]; if (x) { $('gnot').innerHTML = `<span class="gsat">${simge(x[2])}<span><b>${tarih(d, { day: 'numeric', month: 'long' })}, ${RUH[x[0]][0].toLocaleLowerCase('tr')}</b><small>${kac(x[3])}, en yüksek ${x[1]}°</small></span></span>`; belir($('gnot'), 6) } }
+  }
+  const YUZ = ['M8 13.500c1 3.500 7 3.500 8 0z', 'M8 14c1.500 2.500 6.500 2.500 8 0', 'M8.500 15h7', 'M8 16c1.500-2 6.500-2 8 0', 'M8 17c1-3.500 7-3.500 8 0'].map(d => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M9 9.500v.6M15 9.500v.6"/><path d="${d}"/></svg>`)
+
+  /* paylaşım kartı: hikâye boyu, iki görünüm */
+  let stil = oku('kartstil', 'renk')
+  async function paylas(o, geri) {
+    kagitAc(`<h2>Paylaşım kartı</h2><div class="turler" id="stiller" role="group" aria-label="Görünüm"><button type="button" data-k="renk">Renkli</button><button type="button" data-k="cizim">Çizimli</button></div><img class="kartres" id="kartres" alt="Paylaşım kartı"><div class="ikidugme"><button type="button" class="dugme" id="kpay" disabled>Paylaş</button><a class="dugme acik" id="kind" download="havadar.png">İndir</a>${geri ? '<button type="button" class="dugme acik" id="kgeri">Geri</button>' : ''}</div><p id="knot" role="status"></p>`)
+    let dosya = null, no = 0, url = ''
+    const ciz = async () => { const n = ++no, im = $('kartres'); for (const b of $('stiller').children) b.setAttribute('aria-pressed', b.dataset.k === stil); B.kayan($('stiller')); $('kpay').disabled = true; const b = await kart(o, stil); if (n !== no || !im.isConnected) return; URL.revokeObjectURL(url); url = URL.createObjectURL(b); im.src = $('kind').href = url; belir(im, 10); dosya = new File([b], 'havadar.png', { type: 'image/png' }); const p = navigator.canShare?.({ files: [dosya] }); $('kpay').hidden = !p; $('kpay').disabled = false }
+    $('stiller').onclick = e => { if (e.target.dataset.k) { stil = e.target.dataset.k; yaz('kartstil', stil); ciz() } }; if (geri) $('kgeri').onclick = geri
+    $('kpay').onclick = () => navigator.share({ files: [dosya] }).catch(e => { if (e.name !== 'AbortError') $('knot').textContent = 'Paylaşım açılamadı. Resim indirilebilir.' }); ciz().catch(e => { console.error(e); if ($('knot')) $('knot').textContent = 'Kart hazırlanamadı.' })
+  }
+  async function kart(o, st) {
+    const W = 1080, Y = 1920, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = Y; await Promise.all([400, 600].map(k => document.fonts.load(`${k} 80px Figtree`, 'ağışİ8°'))); const R = hex(renk(o.renk)), g = x.createLinearGradient(0, 0, 0, Y)
+    if (st === 'cizim') { g.addColorStop(0, '#1b2450'); g.addColorStop(.5, '#27356a'); g.addColorStop(1, '#1b2450') } else { g.addColorStop(0, '#1a2250'); const s = o.renk >= 14; g.addColorStop(.52, s ? '#574a8f' : '#2f5596'); g.addColorStop(1, kar2(s ? '#c4637f' : '#3f86c4', R, .42)) } x.fillStyle = g; x.fillRect(0, 0, W, Y)
+    if (st === 'cizim' && o.cizim) { const im = new Image; im.src = o.cizim; await im.decode(); const h = 1130, k = Math.max(W / im.width, h / im.height), w = im.width * k, t = document.createElement('canvas'); t.width = W; t.height = h; const q = t.getContext('2d'); q.drawImage(im, (W - w) * .74, h - im.height * k, w, im.height * k); q.globalCompositeOperation = 'destination-in'; const m = q.createLinearGradient(0, 0, 0, h); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(.34, '#000'); q.fillStyle = m; q.fillRect(0, 0, W, h); x.drawImage(t, 0, Y - h); const a = x.createLinearGradient(0, Y - 330, 0, Y); a.addColorStop(0, 'rgba(20,27,60,0)'); a.addColorStop(1, 'rgba(20,27,60,.92)'); x.fillStyle = a; x.fillRect(0, Y - 330, W, 330) }
+    else for (const [a, b, r, op] of [[850, 1560, 620, .16], [180, 1330, 430, .1]]) { const p = x.createRadialGradient(a, b, 0, a, b, r); p.addColorStop(0, `rgba(255,255,255,${op})`); p.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = p; x.fillRect(0, 0, W, Y) }
+    x.textAlign = 'center'; const yz = (s, y, b, k = 600, r = '#fff') => { x.fillStyle = r; do { x.font = `${k} ${b}px Figtree,sans-serif`; b -= 4 } while (x.measureText(s).width > W - 130 && b > 30); x.fillText(s, W / 2, y) }
+    yz(o.ust, 210, 46, 600, '#ffe6a8'); yz(o.sehir, 310, 88); yz(o.buyuk, 640, 330, 400); yz(o.alt, 750, 62); let y = 830; for (const s of o.satir ?? []) { yz(s, y, 44, 600, '#e4eaf5'); y += 62 }
+    if (o.evre != null && st !== 'cizim') { const r = 170, X = W / 2, M = 1260, k = Math.cos(o.evre * 2 * Math.PI), sag = o.evre <= .5; x.fillStyle = '#2b3767'; x.beginPath(); x.arc(X, M, r, 0, 7); x.fill(); x.save(); x.translate(X, M); if (!sag) x.scale(-1, 1); x.shadowColor = 'rgba(255,246,214,.5)'; x.shadowBlur = 60; x.fillStyle = '#fff6dc'; x.beginPath(); x.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); x.ellipse(0, 0, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); x.fill(); x.restore() }
+    yz('Havadar', Y - 150, 58); yz('erent8.github.io/havadar', Y - 92, 34, 600, '#e4eaf5'); return new Promise((t, r) => c.toBlob(b => b ? t(b) : r(Error('kart')), 'image/png'))
+  }
+  return { kutular: () => { kutular(); sonucla().then(kutular) } }
+}

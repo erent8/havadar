@@ -3,6 +3,7 @@ import { $, kac, getir, uzaklik, oku, yaz } from './ortak.js'
 import { simge, oneriler, uyari, guven, belirsizAralik, ay, ayAdi, ayDogusBatis, ayCiz, gecePuani, batisPuani } from './sahne.js'
 import { izgara, boya, deger, akis as ruzgarAkisi, depremler, maske, varis, KOSE } from './katman.js'
 import { karneAl, neden, grafik } from './soz.js'
+import { kur as kesifKur } from './kesif.js'
 
 /* ---------- küçük yardımcılar ---------- */
 const nf = (x, n = 0) => (Object.is(Math.round(x), -0) && !n ? 0 : x).toLocaleString('tr-TR', { minimumFractionDigits: n, maximumFractionDigits: n })
@@ -295,14 +296,14 @@ $('noktakart').onclick = e => { const g = e.target.closest('[data-git]'); if (g)
 /* ---------- keşfet ---------- */
 const BOLGE = { karadeniz: ['Karadeniz', 'Artvin,Rize,Trabzon,Giresun,Ordu,Samsun,Sinop,Kastamonu,Bartın,Zonguldak,Karabük,Bolu,Düzce,Çorum,Amasya,Tokat,Gümüşhane,Bayburt'], marmara: ['Marmara', 'İstanbul,Kocaeli,Sakarya,Yalova,Bursa,Balıkesir,Çanakkale,Tekirdağ,Edirne,Kırklareli,Bilecik'], ege: ['Ege', 'İzmir,Manisa,Aydın,Muğla,Denizli,Uşak,Kütahya,Afyonkarahisar'], akdeniz: ['Akdeniz', 'Antalya,Isparta,Burdur,Mersin,Adana,Osmaniye,Hatay,Kahramanmaraş'], ic: ['İç Anadolu', 'Ankara,Konya,Eskişehir,Kayseri,Sivas,Yozgat,Kırşehir,Kırıkkale,Nevşehir,Niğde,Aksaray,Karaman,Çankırı'], dogu: ['Doğu Anadolu', 'Erzurum,Erzincan,Kars,Ardahan,Iğdır,Ağrı,Van,Hakkâri,Bitlis,Muş,Bingöl,Tunceli,Elazığ,Malatya'], guneydogu: ['Güneydoğu Anadolu', 'Gaziantep,Şanlıurfa,Diyarbakır,Mardin,Batman,Siirt,Şırnak,Adıyaman,Kilis'] }
 const SIRA = { sicak: ['En sıcak', x => x.temperature_2m, v => nf(v) + '°'], soguk: ['En soğuk', x => -x.temperature_2m, v => nf(-v) + '°'], ruzgar: ['En rüzgârlı', x => x.wind_gusts_10m, v => nf(v) + ' km/sa'], nem: ['En nemli', x => x.relative_humidity_2m, v => '%' + nf(v)] }
-let sira = 'sicak', iller = null, kesNo = 0
-function bolge() {
-  const y = yakinYer(yer.enlem, yer.boylam), il = y[1] || y[0], [b, [ad]] = Object.entries(BOLGE).find(([, v]) => v[1].split(',').includes(il)) ?? ['karadeniz', ['Türkiye']], g = trYaz(Date.now()).slice(5, 10), m = g >= '12-01' || g < '03-01' ? 'kis' : g >= '09-20' ? 'guz' : ''
-  return [ad, `gorsel/${!C.is_day ? b === 'karadeniz' ? 'gece' : b + '-gece' : C.snow_depth >= .03 ? b === 'karadeniz' ? 'kar' : b + '-kar' : m ? `${b}-${m}` : b === 'karadeniz' ? 'acik' : b}.webp`]
+let sira = 'sicak', iller = null, kesNo = 0, kesif = null
+function bolge(p = yer, g = trYaz(Date.now()).slice(5, 10), gunduz = C.is_day, kar = p === yer && C.snow_depth >= .03) {
+  const y = yakinYer(p.enlem, p.boylam), il = y[1] || y[0], [b, [ad]] = Object.entries(BOLGE).find(([, v]) => v[1].split(',').includes(il)) ?? ['karadeniz', ['Türkiye']], m = g >= '12-01' || g < '03-01' ? 'kis' : g >= '09-20' ? 'guz' : ''
+  return [ad, `gorsel/${!gunduz ? b === 'karadeniz' ? 'gece' : b + '-gece' : kar ? b === 'karadeniz' ? 'kar' : b + '-kar' : m ? `${b}-${m}` : b === 'karadeniz' ? 'acik' : b}.webp`]
 }
 const illerAl = async () => { if (!iller || Date.now() - iller.an > 9e5) { const l = yerler.filter(y => !y[1]), v = await getir('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: l.map(y => y[2]).join(), longitude: l.map(y => y[3]).join(), current: 'temperature_2m,wind_gusts_10m,relative_humidity_2m' })); iller = { an: Date.now(), l: l.map((y, i) => ({ ad: y[0], y, c: v[i].current })) } } return iller }
 async function kesfetAc() {
-  const no = ++kesNo, [ad, r] = bolge(); $('sresim').src = r; $('sbolge').textContent = ad; $('sad').textContent = yer.ad; $('sirala').innerHTML = Object.entries(SIRA).map(([k, [a]]) => `<button type="button" data-k="${k}">${a}</button>`).join('')
+  const no = ++kesNo, [ad, r] = bolge(); $('sresim').src = r; $('sbolge').textContent = ad; $('sad').textContent = yer.ad; kesif ??= kesifKur({ nf, renk, kodla, belir, kagitAc, bolge, trYaz, kar2, hex, bildir, kayan, yavas, yerler: () => yerler, yer: () => yer, D: () => D, C: () => C, g0: () => g0 }); kesif.kutular(); $('sirala').innerHTML = Object.entries(SIRA).map(([k, [a]]) => `<button type="button" data-k="${k}">${a}</button>`).join('')
   try { await illerAl(); if (no === kesNo) siraCiz() } catch { $('liste').innerHTML = '<li>Sıralama şu an alınamadı.</li>' }
 }
 function siraCiz() {

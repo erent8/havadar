@@ -1,11 +1,13 @@
 // "Dün ne dedik, ne oldu?" Karşılaştırmayı her gece veri/hafta.py yapar: havalimanı ölçümü, 09.00-18.00 arası en yüksek sıcaklık ve yağış
 import { getir, uzaklik } from './ortak.js'
 let veri = null
+const al = () => veri ??= Promise.all([getir('data/hafta.json'), getir('data/istasyonlar.json')]).catch(e => { veri = null; throw e })
+export const sonGunler = async () => (await al())[0]
 export async function karneAl(enlem, boylam) { // en yakın ölçüm noktasının son günleri
-  veri ??= Promise.all([getir('data/hafta.json'), getir('data/istasyonlar.json')]).catch(e => { veri = null; throw e }); const [h, i] = await veri
+  const [h, i] = await al()
   if (Date.now() - Date.parse(h.bugun) > 3 * 864e5) return null // eskimiş sonuç gösterilmez
   let en = null; for (const s of i.istasyonlar) { const km = uzaklik(enlem, boylam, s.enlem, s.boylam); if (h.istasyon[s.kod] && (!en || km < en.km)) en = { s, km } }
-  return en && en.km <= 150 ? { ad: en.s.ad, km: en.km, yil: en.s.guven?.[0] ?? null, l: h.istasyon[en.s.kod], soz: h.soz?.[en.s.kod] ?? null, bugun: h.bugun } : null
+  return en && en.km <= 150 ? { kod: en.s.kod, ad: en.s.ad, km: en.km, yil: en.s.guven?.[0] ?? null, l: h.istasyon[en.s.kod], soz: h.soz?.[en.s.kod] ?? null, bugun: h.bugun } : null
 }
 const sayi = (v, k = 0) => (Math.round(v * 10 ** k) / 10 ** k + 0).toLocaleString('tr-TR', { maximumFractionDigits: k })
 export function neden(x) { // sonucu tek cümleyle açıklar
