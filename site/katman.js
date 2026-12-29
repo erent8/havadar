@@ -69,7 +69,7 @@ export function sinifla(d, r) { const s = new Int8Array(d.length / 4).fill(-1); 
 export const zamanlar = (f, simdi) => { const b = f.gun ? Math.floor((simdi + 108e5) / 864e5) * 864e5 : (Math.floor(simdi / f.adim) + 1) * f.adim; return Array.from({ length: f.n }, (_, i) => b + i * f.adim) }
 const kutu = [2650000, 4060000, 5130000, 5400000], filmler = {}
 export async function filmYap(tur, ilerle) { // [{ m, url, sinif(b, e) }], yarım saat saklanır
-  if (filmler[tur] && Date.now() - filmler[tur].an < 18e5) return filmler[tur].l; const f = FILM[tur], W = f.W, Y = Math.round(W * (kutu[3] - kutu[1]) / (kutu[2] - kutu[0])), z = zamanlar(f, Date.now()), l = Array(z.length).fill(null); let i = 0, biten = 0
+  if (filmler[tur] && Date.now() - filmler[tur].an < 18e5) return filmler[tur].l; const f = FILM[tur], W = f.W, Y = Math.round(W * (kutu[3] - kutu[1]) / (kutu[2] - kutu[0])), z = zamanlar(f, Date.now()), l = Array(z.length).fill(null), bas = Date.now(); let i = 0, biten = 0
   const kare = async m => {
     const r = await fetch(`${f.u}&styles=&transparent=true&format=image/png&bbox=${kutu.join()}&width=${W}&height=${Y}&time=${f.gun ? new Date(m).toISOString().slice(0, 10) : new Date(m).toISOString()}`, { signal: AbortSignal.timeout(25000) }); if (!r.ok || !r.headers.get('content-type')?.includes('png')) return null
     const b = await createImageBitmap(await r.blob()), c = document.createElement('canvas'); c.width = W; c.height = Y; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close(); const im = x.getImageData(0, 0, W, Y), s = sinifla(im.data, f.r)
@@ -77,7 +77,9 @@ export async function filmYap(tur, ilerle) { // [{ m, url, sinif(b, e) }], yarı
     const g = document.createElement('canvas'); g.width = 1080; g.height = Math.round(1080 * Y / W); const gx = g.getContext('2d'); gx.imageSmoothingQuality = 'high'; gx.drawImage(c, 0, 0, g.width, g.height); const url = URL.createObjectURL(await new Promise(t => g.toBlob(t, 'image/png')))
     return { m, url, sinif: (bo, en) => { const a = Math.floor((bo * 111319.4908 - kutu[0]) / (kutu[2] - kutu[0]) * W), t = Math.floor((kutu[3] - 6378137 * my(en)) / (kutu[3] - kutu[1]) * Y); if (a < 0 || t < 0 || a >= W || t >= Y) return null; const v = s[t * W + a]; return v < 0 ? f.yok : f.ad[v] } }
   }
-  await Promise.all(Array.from({ length: 4 }, async () => { while (i < z.length) { const k = i++; l[k] = await kare(z[k]).catch(() => null); ilerle?.(Math.round(++biten / z.length * 100)) } })); const v = l.filter(Boolean); if (v.length < 2) throw Error('görüntü yok'); filmler[tur]?.l.forEach(k => URL.revokeObjectURL(k.url)); filmler[tur] = { an: Date.now(), l: v }; return v
+  const isler = Promise.all(Array.from({ length: 4 }, async () => { while (i < z.length) { const k = i++; l[k] = await kare(z[k]).catch(() => null); ilerle?.(Math.round(++biten / z.length * 100)) } }))
+  await Promise.race([isler, (async () => { do await new Promise(t => setTimeout(t, 500)); while (biten < z.length && (Date.now() - bas < 6000 || l.filter(Boolean).length < z.length * .7)) })()]) // geç kalan bir iki kare beklenmez
+  const v = l.filter(Boolean); if (v.length < 2) throw Error('görüntü yok'); filmler[tur]?.l.forEach(k => URL.revokeObjectURL(k.url)); filmler[tur] = { an: Date.now(), l: v }; return v
 }
 
 /* ---------- hava kirliliği: 24 saatlik Avrupa hava kalitesi sayısı ---------- */
