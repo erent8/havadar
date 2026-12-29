@@ -1,5 +1,7 @@
 import { $, kac, getir, uzaklik, oku, yaz } from './ortak.js'
-import { havaAc, karneGeldi, nf as tam } from './hava.js'
+import { havaAc, havaVer, karneGeldi, nf as tam } from './hava.js'
+import { karsiHazirla, kayakCiz } from './planla.js'
+import { yagisAc, yagisCiz, dur, isinmaAc } from './iklim.js'
 import { haritaAc, haritaCiz } from './yasam.js'
 const MODEL = { ecmwf: 'Avrupa', gfs: 'ABD', icon: 'Almanya' }
 const MEVSIM = { tum: 'Tüm yıl', kis: 'Kış', ilkbahar: 'İlkbahar', yaz: 'Yaz', sonbahar: 'Sonbahar' }
@@ -229,19 +231,42 @@ giris.onfocus = () => giris.select()
 giris.onblur = () => setTimeout(kapat, 150)
 liste.onpointerdown = e => { e.preventDefault(); const i = e.target.closest('[data-i]')?.dataset.i; if (i != null) secOneri(+i) }
 
+/* ---------- sekmeler ---------- */
+let bolum = 'bugun', isinanYer = null
+// Bölümün verisi ancak o sekme açılınca indirilir
+function bolumDoldur() {
+  if (!simdiki) return
+  if (bolum !== 'harita') dur()
+  else { haritaCiz(); yagisAc() }
+  if (bolum === 'planla') { kayakCiz(simdiki); const h = havaVer(); if (h) karsiHazirla(yerler, simdiki, h) }
+  if (bolum === 'iklim') { if (isinanYer !== simdiki) { isinanYer = simdiki; isinmaAc(simdiki) } else $('isinma').yeniden?.(); if (veri && $('meraklisi').open) ciz() }
+}
+function bolumAc(k, kaydir = true) {
+  bolum = k
+  for (const b of $('sekmeler').children) { const s = b.dataset.k === k; b.setAttribute('aria-selected', s); b.tabIndex = s ? 0 : -1; $('p-' + b.dataset.k).hidden = !s }
+  bolumDoldur()
+  if (kaydir) $('p-' + k).scrollIntoView({ block: 'start' })
+}
+$('sekmeler').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) bolumAc(k) }
+$('sekmeler').onkeydown = e => {
+  const l = [...$('sekmeler').children], i = l.findIndex(b => b.dataset.k === bolum), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null
+  if (n != null) { e.preventDefault(); const b = l[(n + l.length) % l.length]; bolumAc(b.dataset.k, false); b.focus() }
+}
+addEventListener('hava', bolumDoldur)
+
 /* ---------- tema ve başlangıç ---------- */
 const koyu = () => (document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark'
 const temaYaz = () => $('tema').textContent = koyu() ? 'Açık tema' : 'Koyu tema'
-$('tema').onclick = () => { const t = koyu() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('tema', t) } catch { } temaYaz() }
+$('tema').onclick = () => { const t = koyu() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('tema', t) } catch { } temaYaz(); yagisCiz() }
 $('meraklisi').ontoggle = () => { if ($('meraklisi').open && !$('karne').hidden) ciz() }
-temaYaz(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', temaYaz)
-let en = innerWidth, rt; addEventListener('resize', () => { if (innerWidth === en) return; en = innerWidth; clearTimeout(rt); rt = setTimeout(() => { haritaCiz(); if (veri && $('meraklisi').open) ciz() }, 120) })
+temaYaz(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { temaYaz(); yagisCiz() })
+let en = innerWidth, rt; addEventListener('resize', () => { if (innerWidth === en) return; en = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if (bolum === 'harita') { haritaCiz(); yagisCiz() } $('isinma').yeniden?.(); if (veri && $('meraklisi').open) ciz() }, 120) })
 try {
   ;[dizin, yerler] = await Promise.all([getir('data/istasyonlar.json'), getir('data/yerler.json')])
   $('donem').textContent = `Dönem: ${dizin.donem.map(d => tarih(new Date(d + 'T00:00Z'))).join(' – ')}.`
   const p = new URLSearchParams(location.search), e = parseFloat(p.get('enlem')), b = parseFloat(p.get('boylam'))
   // Harita görünür olunca yüklensin
-  new IntersectionObserver((e, g) => { if (e.some(x => x.isIntersecting)) { g.disconnect(); haritaAc(yerler, ac) } }, { rootMargin: '400px' }).observe($('haritakart')); kayitIsi()
+  new IntersectionObserver((e, g) => { if (e.some(x => x.isIntersecting)) { g.disconnect(); haritaAc(yerler, y => { bolumAc('bugun', false); ac(y) }) } }, { rootMargin: '400px' }).observe($('haritakart')); kayitIsi()
   const son = oku('yer', null)
   await ac(p.get('sehir') && isFinite(e) && isFinite(b) ? { ad: p.get('sehir').slice(0, 60), enlem: e, boylam: b } : son?.ad && isFinite(son.enlem) && isFinite(son.boylam) ? son : { ad: 'İstanbul', enlem: 41.0138, boylam: 28.9497 }, false)
 } catch { $('durum').textContent = 'Veriler yüklenemedi. Sayfayı yenilemeyi dene.' }

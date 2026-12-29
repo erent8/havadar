@@ -1,6 +1,7 @@
 // Vatandaş bölümü: bugün, 7 gün ve mevsim görünümü. Veriler ziyaretçinin tarayıcısında canlı alınır.
 import { $, kac, getir, oku, yaz } from './ortak.js'
 import { ayrintiCiz, oneriCiz } from './yasam.js'
+import { uyariCiz, haftaSonuCiz, denizCiz, bahceCiz } from './planla.js'
 export const nf = (x, n = 0) => (Object.is(Math.round(x), -0) && !n ? 0 : x).toLocaleString('tr-TR', { minimumFractionDigits: n, maximumFractionDigits: n })
 export const gunAdi = (t, b = 'long') => new Date(t + 'T00:00Z').toLocaleDateString('tr-TR', { weekday: b, timeZone: 'UTC' })
 const buyut = s => s[0].toLocaleUpperCase('tr') + s.slice(1)
@@ -88,6 +89,7 @@ function uyumCiz(m) {
   const f = l.at(-1)[1] - l[0][1], g = [2, 3, 4, 5, 6].find(i => { const k = v(i); return k.length > 1 && k.at(-1)[1] - k[0][1] >= 4 })
   $('uyum').hidden = false; $('uyum').innerHTML = `<b>${f < 2 ? 'Üç büyük model yarın için aynı fikirde.' : f < 4 ? 'Modeller yarın için az farklı düşünüyor.' : 'Modeller yarın için anlaşamıyor.'}</b> ${l.map(([a, t]) => `${a} ${nf(t)}°`).join(', ')}.` + (g ? ` ${buyut(gunAdi(m.daily.time[g]))} gününden itibaren görüşler ayrılıyor, tahmin değişebilir.` : ' Haftanın kalanında da büyük bir ayrılık yok.')
 }
+export const havaVer = () => hava
 export function karneGeldi(v) { karne = v; haftaCiz() }
 
 /* ---------- mevsim ---------- */
@@ -130,7 +132,7 @@ function mevsimCiz(s, bugun) {
 export async function havaAc(y) {
   const no = ++istek; hava = karne = null
   $('bugun').hidden = false; $('hyer').textContent = y.ad; $('simdi').innerHTML = ''; $('hcumle').textContent = 'Hava durumu yükleniyor…'; $('guncel').textContent = ''
-  for (const k of ['saatkart', 'onerikart', 'ayrintikart', 'hafta', 'mevsimkart', 'uyum']) $(k).hidden = true
+  for (const k of ['saatkart', 'onerikart', 'ayrintikart', 'hafta', 'mevsimkart', 'uyum', 'uyarikart']) $(k).hidden = true
   const konum = { latitude: y.enlem, longitude: y.boylam, timezone: 'Europe/Istanbul', ...(y.yukseklik != null && { elevation: y.yukseklik }) }
   const sor = (kok, ek) => getir(kok + '?' + new URLSearchParams({ ...konum, ...ek }))
   // Aylar tek modelden (SEAS5) alınmalı: varsayılan ayar günlük senaryolara başka model karıştırıyor ve sayım aylık ortalamayla çelişiyor
@@ -139,10 +141,10 @@ export async function havaAc(y) {
     sor(kok, { models: 'ecmwf_seas5', daily: 'temperature_2m_mean', forecast_days: 120, monthly: 'temperature_2m_mean,temperature_2m_anomaly,precipitation_mean,precipitation_anomaly,snowfall_mean,snowfall_anomaly' }),
     sor(kok, { weekly: 'temperature_2m_mean,temperature_2m_anomaly' }).catch(() => null)
   ]).then(([s, w]) => ({ ...s, weekly: w?.weekly ?? { time: [] } })).catch(() => null)
-  const hk = sor('https://air-quality-api.open-meteo.com/v1/air-quality', { current: 'european_aqi' }).catch(() => null), deniz = sor('https://marine-api.open-meteo.com/v1/marine', { current: 'sea_surface_temperature', daily: 'wave_height_max', forecast_days: 1, cell_selection: 'sea' }).catch(() => null)
+  const hk = sor('https://air-quality-api.open-meteo.com/v1/air-quality', { current: 'european_aqi' }).catch(() => null), deniz = sor('https://marine-api.open-meteo.com/v1/marine', { current: 'sea_surface_temperature', daily: 'wave_height_max', forecast_days: 7, cell_selection: 'sea' }).catch(() => null)
   const kokH = 'https://api.open-meteo.com/v1/forecast', uyum = sor(kokH, { models: 'ecmwf_ifs025,gfs_seamless,icon_seamless', daily: 'temperature_2m_max', forecast_days: 7 }).catch(() => null)
   try {
-    const h = await sor(kokH, { forecast_days: 14, current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m', hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day,visibility,relative_humidity_2m', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max' })
+    const h = await sor(kokH, { forecast_days: 14, current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m', hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day,visibility,relative_humidity_2m,wind_gusts_10m,snowfall,soil_temperature_6cm', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max,precipitation_sum,et0_fao_evapotranspiration' })
     if (no !== istek) return
     hava = h; const c = h.current, [tur, ad] = kodla(c.weather_code)
     const sahne = tur === 'kar' || (c.is_day && c.temperature_2m <= 1 && kodla(h.daily.weather_code[0])[0] === 'kar') ? 'kar' : tur === 'yagmur' || tur === 'firtina' ? 'yagmur' : !c.is_day ? 'gece' : tur === 'bulutlu' || tur === 'sis' ? 'bulutlu' : 'acik'
@@ -150,10 +152,10 @@ export async function havaAc(y) {
     $('simdi').innerHTML = `<span class="derece">${nf(c.temperature_2m)}°</span><p>${ad}<br>Hissedilen ${nf(c.apparent_temperature)}°</p>`
     $('hcumle').textContent = ozetCumle(h.daily); $('guncel').textContent = `Saat ${c.time.slice(11, 16).replace(':', '.')} verisi`
     for (const k of ['saatkart', 'onerikart', 'hafta']) $(k).hidden = false
-    saatlikCiz(); oneriCiz(h); haftaCiz()
+    saatlikCiz(); oneriCiz(h); haftaCiz(); uyariCiz(h); haftaSonuCiz(h); bahceCiz(h); dispatchEvent(new CustomEvent('hava', { detail: { h, y } }))
     uyum.then(m => { if (m && no === istek) uyumCiz(m) })
     const [a, b] = await Promise.all([hk, deniz]); if (no !== istek) return
-    $('ayrintikart').hidden = false; ayrintiCiz(h, a, b, y)
+    $('ayrintikart').hidden = false; ayrintiCiz(h, a, b, y); denizCiz(h, b, y)
   } catch (e) { console.error(e); if (no === istek && !hava) $('hcumle').textContent = 'Hava durumu şu an alınamadı. Birazdan sayfayı yenile.' }
   const s = await mevsim; if (no !== istek) return
   $('mevsimkart').hidden = false; $('micerik').hidden = !s; $('mhata').hidden = !!s

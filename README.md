@@ -11,6 +11,10 @@
 - Saat saat 24 saat, 14 günlük tahmin, kayıtlı şehirler ve konum
 - Ne giymeli, çamaşır, araba yıkama, yürüyüş gibi günlük öneriler
 - Rüzgâr, hava kalitesi, UV, gün ışığı, nem ve kıyı şehirlerinde deniz
+- Tehlikeli hava uyarıları (tahminden otomatik, resmî uyarı değildir)
+- Hafta sonu planı, iki şehri karşılaştırma, deniz, bahçe ve kayak bölümleri
+- 48 saatlik hareketli yağış tahmini haritası
+- Şehrin 1981'den bu yana nasıl ısındığı (NASA POWER)
 - Türkiye haritası ve üç büyük modelin aynı fikirde olup olmadığı
 - Havaya göre değişen manzara çizimleri (ChatGPT ile üretildi), telefona kurulabilir
 - Önümüzdeki üç ayın görünümü: ECMWF SEAS5 mevsim tahmininin 51 senaryosu, normalle karşılaştırmalı
