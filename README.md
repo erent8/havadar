@@ -1,6 +1,6 @@
 # Havadar
 
-**Canlı site:** https://erent8.github.io/tahmin-karnesi/
+**Canlı site:** https://erent8.github.io/havadar/
 
 ![Havadar](site/gorsel/paylasim.jpg)
 
@@ -8,6 +8,9 @@
 
 ## Neler var?
 
+- **Tahmine güven notu:** Her günün yanında yüksek, orta ya da düşük. Bir yıllık havalimanı ölçümüyle hesaplanır, her ay GitHub Actions ile kendiliğinden yenilenir
+- Yol havası (iki şehir arasında, varış saatine göre), spor saatleri, gün batımı ve yıldızlar, geçmiş yıllarda bugün
+- Resimli paylaşım kartı, büyük yazı ve sesli okuma
 - Saat saat 24 saat, 14 günlük tahmin, kayıtlı şehirler ve konum
 - Ne giymeli, çamaşır, araba yıkama, yürüyüş gibi günlük öneriler
 - Rüzgâr, hava kalitesi, UV, gün ışığı, nem ve kıyı şehirlerinde deniz
@@ -16,7 +19,7 @@
 - 48 saatlik hareketli yağış tahmini haritası
 - Şehrin 1981'den bu yana nasıl ısındığı (NASA POWER)
 - Türkiye haritası ve üç büyük modelin aynı fikirde olup olmadığı
-- Yedi coğrafi bölgeye özel manzaralar ve hava ikonları (ChatGPT ile üretildi), telefona kurulabilir
+- Yedi coğrafi bölgeye özel gündüz, gece ve kar manzaraları, hava ikonları (ChatGPT ile üretildi), telefona kurulabilir
 - Buzlu cam görünümü; yazı karşıtlığı tüm manzaralarda ölçüldü
 - Önümüzdeki üç ayın görünümü: ECMWF SEAS5 mevsim tahmininin 51 senaryosu, normalle karşılaştırmalı
 - Tahminlerin son bir yılda gerçekte ne kadar tuttuğu
@@ -51,4 +54,4 @@ Python 3.12, `numpy` ve `pandas` gerekir. Tarih, bir yıllık dönemin son gün�
 
 ## Kaynaklar
 
-[Open-Meteo](https://open-meteo.com/) (CC BY 4.0) ve [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/). Yapay zekâ desteğiyle (Claude) geliştirildi.
+[Open-Meteo](https://open-meteo.com/) (CC BY 4.0), Copernicus ERA5, [OSRM](https://project-osrm.org/) ve [OpenStreetMap](https://www.openstreetmap.org/copyright), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/). Yapay zekâ desteğiyle (Claude) geliştirildi.

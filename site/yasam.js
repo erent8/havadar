@@ -43,7 +43,9 @@ export function oneriCiz(h) {
   else if (d.wind_gusts_10m_max[g] >= 60) o.push(['Balkon', 'Eşyaları sabitle', `Rüzgâr hamlesi ${nf(d.wind_gusts_10m_max[g])} km/sa olabilir.`, 3])
   else if (d.uv_index_max[g] >= 6) o.push(['Güneş', 'Krem sür', 'Öğle saatlerinde güneş güçlü.', 2])
   else o.push(['Pencere', nem > 85 ? 'Kısa süre havalandır' : 'Evi havalandır', `Gece en düşük ${nf(gece)}°, don beklenmiyor.`, 1])
-  $('oneriler2').innerHTML = o.map(([ad, soz, alt, d]) => `<li><i class="isaret d${d}" aria-hidden="true"></i><div><span class="soluk">${ad}</span><b>${soz}</b><span class="soluk">${alt}</span></div></li>`).join('')
+  // Kıyafet hep ilk sırada, kalanlar önem sırasına göre. İlk üçü açık durur
+  const sira = [o[0], ...o.slice(1).sort((a, b) => b[3] - a[3])]; $('onerihepsi').hidden = sira.length <= 3
+  $('oneriler2').innerHTML = sira.map(([ad, soz, alt, d]) => `<li><i class="isaret d${d}" aria-hidden="true"></i><div><span class="soluk">${ad}</span><b>${soz}</b><span class="soluk">${alt}</span></div></li>`).join('')
 }
 
 /* ---------- Türkiye haritası ---------- */

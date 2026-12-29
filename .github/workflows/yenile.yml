@@ -1,0 +1,40 @@
+name: Karneyi her ay yenile
+on:
+  schedule: [{ cron: "20 3 4 * *" }]   # her ayın 4'ü, Türkiye saatiyle 06.20
+  workflow_dispatch:
+permissions: { contents: write, actions: write }
+concurrency: { group: yenile }
+jobs:
+  yenile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install --quiet pandas numpy
+      - name: Verileri indir ve karşılaştır
+        run: |
+          python veri/indir.py
+          python veri/hesapla.py
+      - name: Sonucu denetle
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          d = json.loads(pathlib.Path("site/data/istasyonlar.json").read_text(encoding="utf-8"))
+          n = len(d["istasyonlar"])
+          kotu = [s["kod"] for s in d["istasyonlar"] if min(v[0] for v in s["hata"].values() if v[0] is not None) > 4]
+          print(n, "istasyon", d["donem"], "şüpheli:", kotu)
+          assert n >= 45, "istasyon sayısı beklenenden az, eski veriler korunuyor"
+          assert not kotu, "olağan dışı hata değeri var, eski veriler korunuyor"
+          PY
+      - name: Kaydet ve siteyi yayınla
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data
+          git diff --cached --quiet && echo "Değişiklik yok" && exit 0
+          git commit -m "Karne verileri yenilendi"
+          git pull --rebase origin main && git push origin HEAD:main
+          gh workflow run yayin.yml --ref main

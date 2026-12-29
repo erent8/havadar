@@ -3,6 +3,7 @@ import { havaAc, havaVer, karneGeldi, nf as tam } from './hava.js'
 import { karsiHazirla, kayakCiz } from './planla.js'
 import { yagisAc, yagisCiz, dur, isinmaAc } from './iklim.js'
 import { haritaAc, haritaCiz } from './yasam.js'
+import { yolHazirla, gecmisAc, paylasAc, sesOku } from './ekstra.js'
 const MODEL = { ecmwf: 'Avrupa', gfs: 'ABD', icon: 'Almanya' }
 const MEVSIM = { tum: 'Tüm yıl', kis: 'Kış', ilkbahar: 'İlkbahar', yaz: 'Yaz', sonbahar: 'Sonbahar' }
 const nf = (x, n = 1) => x == null ? '–' : x.toLocaleString('tr-TR', { minimumFractionDigits: n, maximumFractionDigits: n })
@@ -241,13 +242,14 @@ giris.onblur = () => setTimeout(kapat, 150)
 liste.onpointerdown = e => { e.preventDefault(); const i = e.target.closest('[data-i]')?.dataset.i; if (i != null) secOneri(+i) }
 
 /* ---------- sekmeler ---------- */
-let bolum = 'bugun', isinanYer = null
+let bolum = 'bugun', isinanYer = null, gecmisYer = null
 // Bölümün verisi ancak o sekme açılınca indirilir
 function bolumDoldur() {
   if (!simdiki) return
   if (bolum !== 'harita') dur()
   else { haritaCiz(); yagisAc() }
-  if (bolum === 'planla') { kayakCiz(simdiki); const h = havaVer(); if (h) karsiHazirla(yerler, simdiki, h) }
+  if (bolum === 'planla') { kayakCiz(simdiki); const h = havaVer(); yolHazirla(yerler, simdiki); if (h) karsiHazirla(yerler, simdiki, h) }
+  if (bolum === 'iklim' && havaVer() && gecmisYer !== simdiki) { gecmisYer = simdiki; gecmisAc(simdiki, havaVer()) }
   if (bolum === 'iklim') { if (isinanYer !== simdiki) { isinanYer = simdiki; isinmaAc(simdiki) } else $('isinma').yeniden?.(); if (veri && $('meraklisi').open) ciz() }
 }
 function bolumAc(k, kaydir = true) {
@@ -262,6 +264,10 @@ $('sekmeler').onkeydown = e => {
   if (n != null) { e.preventDefault(); const b = l[(n + l.length) % l.length]; bolumAc(b.dataset.k, false); b.focus() }
 }
 addEventListener('hava', bolumDoldur)
+$('paylas').onclick = () => { const h = havaVer(); if (h) paylasAc(h, simdiki) }
+$('dinle').onclick = () => { const h = havaVer(); if (h) sesOku(`${simdiki.ad}. Şu an ${tam(h.current.temperature_2m)}°, ${$('simdi').querySelector('b').textContent}. ${$('hcumle').textContent} ${$('gnot').hidden ? '' : $('gnot').querySelector('b').textContent + '.'}`) }
+$('onerihepsi').onclick = () => { const a = $('onerikart').classList.toggle('hepsi'); $('onerihepsi').textContent = a ? 'Daha az göster' : 'Tüm önerileri göster' }
+addEventListener('yaziboy', () => { if (bolum !== 'bugun') bolumDoldur() })
 
 /* ---------- tema ve başlangıç ---------- */
 const koyu = () => (document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark'

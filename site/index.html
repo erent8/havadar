@@ -6,7 +6,7 @@
 <title>Havadar: Şehrinin hava durumu</title>
 <meta name="description" content="Şehrinin 7 günlük hava tahmini, mevsim görünümü ve bu tahminlere ne kadar güvenebileceğin.">
 <link rel="icon" type="image/png" href="gorsel/simge-64.png">
-<meta property="og:title" content="Havadar"><meta property="og:description" content="Şehrinin hava tahmini, günlük öneriler ve kış görünümü"><meta property="og:image" content="https://erent8.github.io/tahmin-karnesi/gorsel/paylasim.jpg"><meta property="og:url" content="https://erent8.github.io/tahmin-karnesi/"><meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Havadar"><meta property="og:description" content="Şehrinin hava tahmini, günlük öneriler ve kış görünümü"><meta property="og:image" content="https://erent8.github.io/havadar/gorsel/paylasim.jpg"><meta property="og:url" content="https://erent8.github.io/havadar/"><meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="gorsel/simge-192.png">
 <meta name="theme-color" content="#f3f6f7" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f1315" media="(prefers-color-scheme:dark)">
@@ -19,7 +19,7 @@
 <div id="arka" aria-hidden="true"></div>
 <header class="ust kap">
   <a class="marka" href="./"><img src="gorsel/simge-64.png" alt="" width="44" height="44">Havadar</a>
-  <button class="sade" id="tema" type="button">Koyu tema</button>
+  <div class="ustsag"><button class="sade" id="yaziboy" type="button" aria-label="Büyük yazı" aria-pressed="false">A+</button><button class="sade" id="tema" type="button">Koyu tema</button></div>
 </header>
 <main class="kap">
   <h1 class="gizli">Şehrinin hava durumu</h1>
@@ -32,12 +32,14 @@
   <p id="konumnot" role="status"></p>
   <nav id="kayitlilar" aria-label="Kayıtlı şehirler" hidden></nav>
   <section class="bugun" id="bugun" hidden>
-    <img id="manzara" alt="" width="1536" height="1024"><div class="yagan" aria-hidden="true"></div>
+    <img id="manzara" alt="" width="1536" height="1024"><div class="bulutlar" aria-hidden="true"></div><div class="yagan" aria-hidden="true"></div>
     <div class="ustyazi">
       <p id="bolge"></p><div class="yersatir"><h2 id="hyer"></h2><button type="button" id="kaydet" aria-pressed="false">Şehri kaydet</button></div>
       <div class="simdi" id="simdi"></div>
       <ul class="kisa" id="kisa" aria-label="Kısa cevaplar"></ul>
       <p class="cumle" id="hcumle" aria-live="polite"></p>
+      <p class="gnot" id="gnot" hidden></p>
+      <div class="dugmeler" id="dugmeler" hidden><button type="button" id="dinle" aria-pressed="false">Sesli dinle</button><button type="button" id="paylas">Paylaş</button></div><p class="sesnot" id="sesnot" role="status"></p>
       <p class="guncel" id="guncel"></p>
     </div>
   </section>
@@ -45,16 +47,15 @@
   <nav class="sekmeler" aria-label="Bölümler"><div role="tablist" id="sekmeler"><button type="button" role="tab" id="t-bugun" aria-controls="p-bugun" aria-selected="true" data-k="bugun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Bugün</button><button type="button" role="tab" id="t-harita" aria-controls="p-harita" aria-selected="false" tabindex="-1" data-k="harita"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Harita</button><button type="button" role="tab" id="t-planla" aria-controls="p-planla" aria-selected="false" tabindex="-1" data-k="planla"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Planla</button><button type="button" role="tab" id="t-iklim" aria-controls="p-iklim" aria-selected="false" tabindex="-1" data-k="iklim"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 19h16M6 15l4-5 4 3 5-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>İklim</button></div></nav>
   <div role="tabpanel" id="p-bugun" aria-labelledby="t-bugun">
   <section class="kart" id="saatkart" hidden><h2>Saat saat hava</h2><p class="soluk">Üstteki sayı sıcaklık, alttaki mavi yüzde yağış ihtimali. Yana kaydırarak 24 saati gör.</p><p class="gizli" id="saatozet"></p><div class="saatler" id="saatler" tabindex="0" role="group" aria-label="24 saatlik tahmin, yana kaydır"></div></section>
-  <section class="kart" id="onerikart" hidden><img class="kedi" src="gorsel/kedi-selam.webp" alt="" width="260" height="260" loading="lazy"><h2 id="oneribaslik"></h2><ul class="yasam" id="oneriler2"></ul></section>
+  <section class="kart" id="onerikart" hidden><img class="kedi" src="gorsel/kedi-selam.webp" alt="" width="260" height="260" loading="lazy"><h2 id="oneribaslik"></h2><ul class="yasam" id="oneriler2"></ul><button type="button" class="ikincil" id="onerihepsi">Tüm önerileri göster</button></section>
   <section class="kart" id="hafta" hidden>
-    <h2>Önümüzdeki günler</h2>
+    <h2>Önümüzdeki günler</h2><p class="soluk">Ayrıntı için bir güne dokun.</p>
     <ul class="gunler" id="gunler"></ul>
     <button type="button" class="ikincil" id="dahafazla">14 günü göster</button>
     <p class="soluk" id="uzunnot" hidden>7 günden sonrası genel fikir verir, ayrıntısı değişebilir.</p>
-    <p class="guven" id="uyum" hidden></p>
-    <p class="guven" id="guven" hidden></p>
+    <details class="ince" id="gacikla" hidden><summary>Güven notu nasıl veriliyor?</summary><p>Geçen yıl yapılan sıcaklık tahminlerini, sana en yakın havalimanının ölçümleriyle karşılaştırdık. En fazla 2° şaşan tahmini tutmuş saydık. 100 günün en az 80 gününde tuttuysa güven yüksek, 65 ile 79 arasında orta, daha azında düşük. Hava modelleri o gün için birbirinden çok farklıysa notu bir basamak düşürüyoruz. Not yalnız sıcaklık içindir, yağışı kapsamaz.</p><p id="uyum" hidden></p></details>
   </section>
-  <section id="ayrintikart" hidden><h2 class="arabaslik">Şu an dışarıda</h2><div class="ayrintilar" id="ayrintilar"></div></section>
+  <details class="acilir" id="ayrintikart" hidden><summary><span>Şu an dışarıda</span><small>Rüzgâr, hava kalitesi, güneş, nem</small></summary><div class="ayrintilar" id="ayrintilar"></div></details>
   </div>
   <div role="tabpanel" id="p-harita" aria-labelledby="t-harita" hidden>
   <section class="kart" id="haritakart"><div class="basluk"><h2>Türkiye’de hava</h2><div class="filtre" id="haritagun" role="group" aria-label="Gün"></div></div><p class="soluk">Günün en yüksek sıcaklığı. Bir ile dokunarak ayrıntısını aç.</p><div id="harita"></div></section>
@@ -65,11 +66,15 @@
   </section>
   </div>
   <div role="tabpanel" id="p-planla" aria-labelledby="t-planla" hidden>
+  <nav class="atla" aria-label="Planla bölümleri"><a href="#hskart">Hafta sonu</a><a href="#yolkart">Yol</a><a href="#sporkart">Spor</a><a href="#gokkart">Gökyüzü</a><a href="#karsikart">Karşılaştır</a><a href="#denizkart">Deniz</a><a href="#bahcekart">Bahçe</a><a href="#kayakkart">Kayak</a></nav>
   <section class="kart kedili" id="hskart"><img class="kedi" src="gorsel/kedi-gezi.webp" alt="" width="260" height="260" loading="lazy"><h2 id="hsbaslik"></h2><div class="hsgunler" id="hsgunler"></div><p class="soluk" id="hsnot">Hafta sonuna daha var, tahmin değişebilir.</p></section>
-  <section class="kart"><h2>İki şehri karşılaştır</h2><label class="karsietiket">Karşılaştırılacak şehir <select id="karsisec"></select></label><div id="karsisonuc" aria-live="polite"></div></section>
-  <section class="kart kedili"><img class="kedi" src="gorsel/kedi-deniz.webp" alt="" width="260" height="260" loading="lazy"><h2>Deniz ve balıkçılık</h2><p class="soluk" id="denizyok" hidden></p><div id="denizicerik" hidden><p class="giriscumle" id="denizozet"></p><ul class="satirlar" id="denizgun"></ul><p class="soluk altnot">Kıyıya yakın dalga farklı olabilir. Denize çıkmadan önce MGM denizcilik tahminine bak.</p></div></section>
-  <section class="kart kedili"><img class="kedi" src="gorsel/kedi-bahce.webp" alt="" width="260" height="260" loading="lazy"><h2>Bahçe ve tarım</h2><ul class="yasam ikili" id="bahceliste"></ul></section>
-  <section class="kart kedili"><img class="kedi" src="gorsel/kedi-kayak.webp" alt="" width="260" height="260" loading="lazy"><h2>Kar ve kayak</h2><p class="giriscumle" id="kayakozet">Kar bilgisi yükleniyor…</p><ul class="satirlar kayak" id="kayakliste"></ul><p class="soluk altnot">Kar kalınlığı bölge için model tahminidir, pist ölçümü değildir. Gitmeden önce tesisin duyurusuna bak.</p></section>
+  <section class="kart" id="yolkart"><h2>Yol havası</h2><p class="soluk"><b id="yolnereden"></b> çıkışlı yolculukta seni nasıl bir hava bekliyor?</p><div class="yolsec"><label>Nereye<select id="yolnereye"></select></label><label>Ne zaman<select id="yolzaman"></select></label><button type="button" class="ana" id="yolbak">Yol havasına bak</button></div><div id="yolsonuc" aria-live="polite"></div><p class="soluk altnot">Hava tahminidir, yolun açık olup olmadığını göstermez. Yola çıkmadan Karayolları’nın 159 hattını ara.</p></section>
+  <section class="kart" id="sporkart"><h2>Spor için en iyi saatler</h2><p class="soluk">Bugün ve yarının en rahat iki saati.</p><ul class="yasam" id="sporliste"></ul></section>
+  <section class="kart" id="gokkart"><h2>Gün batımı ve yıldızlar</h2><ul class="yasam ikili" id="gokliste"></ul></section>
+  <section class="kart" id="karsikart"><h2>İki şehri karşılaştır</h2><label class="karsietiket">Karşılaştırılacak şehir <select id="karsisec"></select></label><div id="karsisonuc" aria-live="polite"></div></section>
+  <section class="kart kedili" id="denizkart"><img class="kedi" src="gorsel/kedi-deniz.webp" alt="" width="260" height="260" loading="lazy"><h2>Deniz ve balıkçılık</h2><p class="soluk" id="denizyok" hidden></p><div id="denizicerik" hidden><p class="giriscumle" id="denizozet"></p><ul class="satirlar" id="denizgun"></ul><p class="soluk altnot">Kıyıya yakın dalga farklı olabilir. Denize çıkmadan önce MGM denizcilik tahminine bak.</p></div></section>
+  <section class="kart kedili" id="bahcekart"><img class="kedi" src="gorsel/kedi-bahce.webp" alt="" width="260" height="260" loading="lazy"><h2>Bahçe ve tarım</h2><ul class="yasam ikili" id="bahceliste"></ul></section>
+  <section class="kart kedili" id="kayakkart"><img class="kedi" src="gorsel/kedi-kayak.webp" alt="" width="260" height="260" loading="lazy"><h2>Kar ve kayak</h2><p class="giriscumle" id="kayakozet">Kar bilgisi yükleniyor…</p><ul class="satirlar kayak" id="kayakliste"></ul><p class="soluk altnot">Kar kalınlığı bölge için model tahminidir, pist ölçümü değildir. Gitmeden önce tesisin duyurusuna bak.</p></section>
   </div>
   <div role="tabpanel" id="p-iklim" aria-labelledby="t-iklim" hidden>
   <section class="kart" id="mevsimkart" hidden>
@@ -82,6 +87,7 @@
     </div>
     <p id="mhata" hidden>Mevsim görünümü şu an alınamadı. Birazdan sayfayı yenile.</p>
   </section>
+  <section class="kart" id="geckart"><h2 id="gecbaslik"></h2><p class="giriscumle" id="gecozet"></p><div id="gecicerik"></div><p class="soluk altnot">Kaynak: ERA5. Gözlemler bilgisayar modeliyle birleştirilmiştir, tek bir istasyonun ölçümü değildir.</p></section>
   <section class="kart" id="iskart"><h2 id="isbaslik"></h2><p class="giriscumle" id="isozet"></p><div class="grafik" id="isinma"></div>
     <div class="lejant"><span><i style="background:var(--sicak)"></i>Ortalamadan sıcak yıl</span><span><i style="background:var(--soguk)"></i>Ortalamadan soğuk yıl</span></div>
     <details id="istablo" hidden><summary>Tablo olarak gör</summary><div class="tablo" id="isveri"></div></details>
@@ -140,11 +146,13 @@
   </details>
   </div>
   <footer>
+    <p><a href="hakkinda.html"><b>Bu proje nasıl yapıldı?</b></a></p>
     <p>Resmî uyarılar için <a href="https://www.mgm.gov.tr/">Meteoroloji Genel Müdürlüğü</a>'nü takip et.</p>
     <p>Manzara, kedi ve hava ikonları yapay zekâ (ChatGPT) ile üretildi. Harita: Natural Earth. Hava kalitesi: CAMS. Yazı tipi: Figtree (SIL OFL). Uzun yılların sıcaklığı: <a href="https://power.larc.nasa.gov/">NASA POWER</a>.</p>
-    <p>Tahminler ve şehir arama: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Mevsim görünümü: ECMWF. Ölçümler: <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>.</p>
+    <p>Tahminler ve şehir arama: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Mevsim görünümü: ECMWF. Geçmiş hava: Copernicus ERA5. Yol: <a href="https://project-osrm.org/">OSRM</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları. Ölçümler: <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>.</p>
   </footer>
 </main>
+<dialog id="paylaspencere" aria-label="Hava durumu kartı"><img id="paylasresim" alt="" width="1080" height="1350" hidden><p id="paylasdurum" role="status"></p><div class="dugmeler"><button type="button" class="ana" id="paylasgonder" hidden>Gönder</button><a class="ikincil" id="paylasindir" download="havadar.jpg" hidden>Resmi indir</a><button type="button" class="ikincil" id="paylaskapat">Kapat</button></div></dialog>
 <div id="ipucu" role="tooltip" hidden></div>
 <script type="module" src="app.js"></script>
 </body>

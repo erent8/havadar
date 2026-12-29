@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Havadar nasıl yapıldı?</title>
+<meta name="description" content="Havadar'ın fikri, verileri, yöntemi ve yapım süreci.">
+<link rel="icon" type="image/png" href="gorsel/simge-64.png">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="cam.css">
+<script>try{const t=localStorage.getItem('tema');if(t)document.documentElement.dataset.theme=t;if(localStorage.getItem('buyukyazi')==='true')document.documentElement.dataset.yazi='buyuk'}catch{}</script>
+<style>:root{--arka:url(gorsel/arka/acik.webp)}main.kap{max-width:800px}.kart p,.kart li{max-width:66ch}.kart p+p{margin-top:12px}.kart h1{font-size:34px;line-height:1.2;margin-bottom:10px}.kart h2{margin-bottom:12px}.kart ol,.kart ul{padding-left:24px;margin:10px 0}.kart li{margin:8px 0}.sayilar{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 0}.sayilar div{background:var(--cam2);border:1px solid var(--kenar);border-radius:18px;padding:16px 18px}.sayilar dt{font-size:16px;color:var(--soluk)}.sayilar dd{margin:0;font-size:32px;font-weight:750;line-height:1.15}@media(max-width:560px){.sayilar{grid-template-columns:1fr}.sayilar div{display:flex;justify-content:space-between;align-items:center}}</style>
+</head>
+<body>
+<div id="arka" aria-hidden="true"></div>
+<header class="ust kap"><a class="marka" href="./"><img src="gorsel/simge-64.png" alt="" width="44" height="44">Havadar</a><a class="sade" href="./" style="text-decoration:none">Hava durumuna dön</a></header>
+<main class="kap">
+  <section class="kart"><h1>Tahmin edilen hava gerçekten oluyor mu?</h1>
+    <p>Ben Eren. Meteorolojiyi seviyorum ve bu benim ilk projem. Hava uygulamaları yarının sıcaklığını söyler ama o tahmine ne kadar güvenebileceğini söylemez. Havadar bu eksikten doğdu.</p>
+    <p>Türkiye’deki havalimanlarının bir yıllık ölçümlerini, o günler için önceden yapılmış tahminlerle karşılaştırdım. Sonucu her günün yanında tek kelimeyle görüyorsun: güven yüksek, orta ya da düşük.</p>
+    <dl class="sayilar"><div><dt>Havalimanı</dt><dd id="sist">51</dd></div><div><dt>Hava modeli</dt><dd>3</dd></div><div><dt>Karşılaştırılan süre</dt><dd>1 yıl</dd></div></dl></section>
+  <section class="kart"><h2>Nasıl çalışıyor?</h2>
+    <ol><li><b>Ölçüm:</b> Havalimanlarının saatlik hava raporları toplanır.</li><li><b>Tahmin:</b> Avrupa, ABD ve Almanya modellerinin 1 ile 7 gün önceden ürettiği tahminler alınır.</li><li><b>Karşılaştırma:</b> Python programı ikisinin farkını hesaplar. En fazla 2° şaşan tahmin tutmuş sayılır.</li><li><b>Yayın:</b> Sonuçlar küçük dosyalara yazılır. Site bu dosyaları, canlı tahminle birlikte tarayıcında gösterir.</li></ol>
+    <p>Karşılaştırma GitHub üzerinde her ay kendiliğinden yenilenir. Sitenin ayrı bir sunucusu yoktur ve ücretsiz araçlarla çalışır.</p></section>
+  <section class="kart"><h2>Yapay zekâ ne yaptı, ben ne yaptım?</h2>
+    <p>Kodun büyük kısmını Claude ile yazdım, çizimleri ChatGPT ile ürettim. Fikri, kimin için yapılacağını, hangi özelliklerin gireceğini ve tasarımın yönünü ben belirledim. İlk tasarım fazla akademikti, herkesin anlayacağı bu görünüme birlikte ulaştık.</p></section>
+  <section class="kart"><h2>Sınırları</h2>
+    <ul><li>Güven notu yalnız sıcaklık içindir, yağışı kapsamaz.</li><li>En yakın havalimanı şehrine uzaksa sonuç bulunduğun yeri tam yansıtmayabilir.</li><li>Uyarılar tahminden üretilir ve resmî değildir. Resmî uyarılar için <a href="https://www.mgm.gov.tr/">Meteoroloji Genel Müdürlüğü</a>’nü takip et.</li></ul></section>
+  <section class="kart"><h2>Gizlilik</h2>
+    <p>Kayıtlı şehirlerin ve tercihlerin yalnız kendi cihazında durur. Hava bilgisini alabilmek için seçtiğin yerin koordinatı Open-Meteo ve NASA’ya, yol havasına baktığında OSRM’ye gönderilir.</p>
+    <p><a href="https://github.com/erent8/havadar">Projenin kodları GitHub’da açık.</a></p></section>
+</main>
+<script type="module">fetch('data/istasyonlar.json').then(r=>r.json()).then(d=>document.getElementById('sist').textContent=d.istasyonlar.length).catch(()=>{})</script>
+</body>
+</html>
