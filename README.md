@@ -17,6 +17,9 @@
 - Tehlikeli hava uyarıları (tahminden otomatik, resmî uyarı değildir)
 - Hafta sonu planı, iki şehri karşılaştırma, deniz, bahçe ve kayak bölümleri
 - 48 saatlik hareketli yağış tahmini haritası
+- İl haritasında sıcaklık, rüzgâr, hava kalitesi, kar kalınlığı ve normalden fark
+- Planla menüsü: planlar, resmî tatiller, yol, yayla ve kamp, çay ve fındık, fotoğraf ışığı, güneş ve hava kalitesi
+- Bağlantı yokken son tahmin, yaşı yazılarak
 - Son 7 günün tahmini tuttu mu, gün gün karşılaştırma
 - Tahminin en çok ve en az tuttuğu yerler, harita ve liste
 - Şehrin 1981'den bu yana nasıl ısındığı (NASA POWER)

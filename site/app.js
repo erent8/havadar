@@ -4,6 +4,7 @@ import { haftaOzeti, haftaKapat, siralamaCiz } from './karne.js'
 import { karsiHazirla, kayakCiz } from './planla.js'
 import { yagisAc, yagisCiz, dur, isinmaAc } from './iklim.js'
 import { haritaAc, haritaCiz } from './yasam.js'
+import { menuKur, bolumSec, acikBolum, planCiz, planKur, planKucuk, tatilCiz, cayCiz, yaylaCiz, fotoCiz, gunesCiz } from './plan.js'
 import { yolHazirla, gecmisAc, paylasAc, sesOku } from './ekstra.js'
 const MODEL = { ecmwf: 'Avrupa', gfs: 'ABD', icon: 'Almanya' }
 const MEVSIM = { tum: 'Tüm yıl', kis: 'Kış', ilkbahar: 'İlkbahar', yaz: 'Yaz', sonbahar: 'Sonbahar' }
@@ -250,22 +251,28 @@ function bolumDoldur() {
   if (!simdiki) return
   if (bolum !== 'harita') dur()
   else { haritaCiz(); yagisAc(); siralamaCiz(dizin.istasyonlar, enYakin(simdiki).km <= 150 ? enYakin(simdiki).s.kod : null, () => getir('data/harita.json')) }
-  if (bolum === 'planla') { kayakCiz(simdiki); const h = havaVer(); yolHazirla(yerler, simdiki); if (h) karsiHazirla(yerler, simdiki, h) }
+  if (bolum === 'planla' && acikBolum()) planlaDoldur(acikBolum())
   if (bolum === 'iklim' && havaVer() && gecmisYer !== simdiki) { gecmisYer = simdiki; gecmisAc(simdiki, havaVer()) }
   if (bolum === 'iklim') { if (isinanYer !== simdiki) { isinanYer = simdiki; isinmaAc(simdiki) } else $('isinma').yeniden?.(); if (veri && $('meraklisi').open) ciz() }
 }
+// Planla'da yalnız açılan bölümün verisi indirilir
+const PLANLA = { plankart: h => planCiz(yerler, h, simdiki), tatilkart: h => tatilCiz(h, simdiki), yolkart: () => yolHazirla(yerler, simdiki), yaylakart: () => yaylaCiz(simdiki), caykart: h => cayCiz(h, simdiki), kayakkart: () => kayakCiz(simdiki), fotokart: h => fotoCiz(h, simdiki), guneskart: h => gunesCiz(h, simdiki), karsikart: h => karsiHazirla(yerler, simdiki, h) }
+function planlaDoldur(k) { const h = havaVer(); if (h && simdiki) PLANLA[k]?.(h) }
+menuKur(planlaDoldur); planKur(() => { const h = havaVer(); if (h) { planCiz(yerler, h, simdiki); planKucuk(h, simdiki) } })
+$('plankucuk').onclick = () => { bolumAc('planla', false); bolumSec('plankart') }
+addEventListener('online', () => { if (simdiki) ac(simdiki, false) })
 function bolumAc(k, kaydir = true) {
   bolum = k
   for (const b of $('sekmeler').children) { const s = b.dataset.k === k; b.setAttribute('aria-selected', s); b.tabIndex = s ? 0 : -1; $('p-' + b.dataset.k).hidden = !s }
   bolumDoldur()
   if (kaydir) $('p-' + k).scrollIntoView({ block: 'start' })
 }
-$('sekmeler').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) bolumAc(k) }
+$('sekmeler').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; if (k === 'planla') bolumSec(null, false); bolumAc(k) }
 $('sekmeler').onkeydown = e => {
   const l = [...$('sekmeler').children], i = l.findIndex(b => b.dataset.k === bolum), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null
   if (n != null) { e.preventDefault(); const b = l[(n + l.length) % l.length]; bolumAc(b.dataset.k, false); b.focus() }
 }
-addEventListener('hava', bolumDoldur)
+addEventListener('hava', () => { bolumDoldur(); planKucuk(havaVer(), simdiki) })
 $('paylas').onclick = () => { const h = havaVer(); if (h) paylasAc(h, simdiki) }
 $('dinle').onclick = () => { const h = havaVer(); if (h) sesOku(`${simdiki.ad}. Şu an ${tam(h.current.temperature_2m)}°, ${$('simdi').querySelector('b').textContent}. ${$('hcumle').textContent} ${$('gnot').hidden ? '' : $('gnot').querySelector('b').textContent + '.'}`) }
 $('onerihepsi').onclick = () => { const a = $('onerikart').classList.toggle('hepsi'); $('onerihepsi').textContent = a ? 'Daha az göster' : 'Tüm önerileri göster' }

@@ -181,6 +181,19 @@ function mevsimCiz(s, bugun) {
   $('haftakutu').hidden = !h.length
 }
 
+/* ---------- internetsiz kullanım ----------
+   Son beş yerin tahmini cihazda saklanır. Bağlantı yoksa yaşı yazılarak gösterilir, 72 saatten eskisi gösterilmez. */
+const anahtar = y => `${y.enlem.toFixed(2)},${y.boylam.toFixed(2)}`
+function tahminSakla(y, h) { const l = oku('sontahmin', []).filter(x => x.k !== anahtar(y)); l.unshift({ k: anahtar(y), an: Date.now(), h }); yaz('sontahmin', l.slice(0, 5)) }
+// Eski tahmini şimdiki saate kaydırır: geçmiş günler atılır, "şu an" değerleri saatlik tahminden alınır
+export function eskiyiKaydir(h, m) {
+  const s = new Date(m + 108e5).toISOString().slice(0, 13) + ':00', g = h.daily.time.indexOf(s.slice(0, 10)), i = h.hourly.time.indexOf(s); if (g < 0 || i < 0 || h.daily.time.length - g < 7) return null
+  const kes = (o, n) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.slice(n)])), c = { ...h.current, time: s }
+  for (const k of Object.keys(c)) if (k !== 'time' && h.hourly[k]) c[k] = h.hourly[k][i]
+  return { ...h, current: c, daily: kes(h.daily, g), hourly: kes(h.hourly, g * 24) }
+}
+function sakliTahmin(y) { const x = oku('sontahmin', []).find(x => x.k === anahtar(y)); if (!x || Date.now() - x.an > 2592e5) return null; const h = eskiyiKaydir(x.h, Date.now()); return h && { h, saat: (Date.now() - x.an) / 36e5 } }
+
 /* ---------- yükleme ---------- */
 export async function havaAc(y) {
   const no = ++istek; hava = karne = null; fark = []; sesDur(); $('sesnot').textContent = ''; $('gunler').innerHTML = ''; $('gnotalt').textContent = ''; $('dugmeler').hidden = $('gnot').hidden = true; $('ozetic').hidden = true
@@ -197,13 +210,14 @@ export async function havaAc(y) {
   const hk = sor('https://air-quality-api.open-meteo.com/v1/air-quality', { current: 'european_aqi' }).catch(() => null), deniz = sor('https://marine-api.open-meteo.com/v1/marine', { current: 'sea_surface_temperature', daily: 'wave_height_max', forecast_days: 7, cell_selection: 'sea' }).catch(() => null)
   const kokH = 'https://api.open-meteo.com/v1/forecast', uyum = sor(kokH, { models: 'ecmwf_ifs025,gfs_seamless,icon_seamless', daily: 'temperature_2m_max', forecast_days: 7 }).catch(() => null)
   try {
-    const h = await sor(kokH, { forecast_days: 14, current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m', hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day,visibility,relative_humidity_2m,wind_gusts_10m,snowfall,soil_temperature_6cm,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max,precipitation_sum,et0_fao_evapotranspiration' })
+    let eski = null
+    const h = await sor(kokH, { forecast_days: 14, current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m', hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day,visibility,relative_humidity_2m,wind_gusts_10m,uv_index,snowfall,soil_temperature_6cm,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max,precipitation_sum,et0_fao_evapotranspiration' }).then(h => { tahminSakla(y, h); return h }).catch(e => { eski = sakliTahmin(y); if (!eski) throw e; return eski.h })
     if (no !== istek) return
     hava = h; const c = h.current, [tur, ad] = kodla(c.weather_code)
     const sahne = tur === 'kar' || (c.is_day && c.temperature_2m <= 1 && kodla(h.daily.weather_code[0])[0] === 'kar') ? 'kar' : islak(tur) ? 'yagmur' : !c.is_day ? 'gece' : tur === 'bulutlu' || tur === 'sis' ? 'bulutlu' : 'acik'
     sahneKur(y.bolge, sahne, !!c.is_day); kisaCiz(h)
     $('simdi').innerHTML = `<span class="derece">${nf(c.temperature_2m)}°</span>${simge(tur, !!c.is_day, 92)}<p><b>${ad}</b>Hissedilen ${nf(c.apparent_temperature)}°</p>`
-    $('hdurum').textContent = ''; $('hcumle').textContent = ozetCumle(h.daily); $('ozetic').hidden = $('ozetac').getAttribute('aria-expanded') !== 'true'; $('guncel').textContent = `Saat ${c.time.slice(11, 16).replace(':', '.')}`
+    $('hdurum').textContent = eski ? `${navigator.onLine ? 'Güncel tahmin alınamadı' : 'İnternet bağlantısı yok'}. ${eski.saat < 1 ? 'Son bir saat içinde' : `${nf(eski.saat)} saat önce`} alınan tahmin gösteriliyor.` : ''; $('bugun').classList.toggle('eski', !!eski); $('hcumle').textContent = ozetCumle(h.daily); $('ozetic').hidden = $('ozetac').getAttribute('aria-expanded') !== 'true'; $('guncel').textContent = `Saat ${c.time.slice(11, 16).replace(':', '.')}`
     for (const k of ['saatkart', 'onerikart', 'hafta']) $(k).hidden = false
     saatlikCiz(); oneriCiz(h); haftaCiz(); uyariCiz(h); haftaSonuCiz(h); bahceCiz(h); sporCiz(h); gokyuzuCiz(h); $('dugmeler').hidden = false; dispatchEvent(new CustomEvent('hava', { detail: { h, y } }))
     uyum.then(m => { if (m && no === istek) uyumCiz(m) })
