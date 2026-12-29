@@ -1,0 +1,49 @@
+# Tahmin Karnesi
+
+**Canlı site:** https://erent8.github.io/tahmin-karnesi/
+
+![Tahmin Karnesi](site/gorsel/paylasim.jpg)
+
+Şehrini yazınca 7 günlük hava tahminini, mevsimin nasıl geçebileceğini ve bu tahminlere ne kadar güvenebileceğini sade bir dille gösteren site.
+
+## Neler var?
+
+- Saat saat 24 saat, 14 günlük tahmin, kayıtlı şehirler ve konum
+- Ne giymeli, çamaşır, araba yıkama, yürüyüş gibi günlük öneriler
+- Rüzgâr, hava kalitesi, UV, gün ışığı, nem ve kıyı şehirlerinde deniz
+- Türkiye haritası ve üç büyük modelin aynı fikirde olup olmadığı
+- Havaya göre değişen manzara çizimleri (ChatGPT ile üretildi), telefona kurulabilir
+- Önümüzdeki üç ayın görünümü: ECMWF SEAS5 mevsim tahmininin 51 senaryosu, normalle karşılaştırmalı
+- Tahminlerin son bir yılda gerçekte ne kadar tuttuğu
+
+## Karne neyi ölçüyor?
+
+- 1-7 gün önceden yapılan tahminlerin en yüksek sıcaklıktaki ortalama hatası
+- Avrupa (ECMWF), ABD (GFS) ve Almanya (ICON) modellerinin karşılaştırması
+- "Hava aynı kalır" varsayımına göre tahminin gerçekten işe yarayıp yaramadığı
+- "Yağış var" dendiğinde kaç kez yağdığı
+
+## Çalıştırma
+
+```
+python veri/indir.py 2026-12-27
+python veri/hesapla.py 2026-12-27
+python veri/yerler.py
+python veri/harita.py
+python -m http.server 5178 --directory site
+```
+
+Python 3.12, `numpy` ve `pandas` gerekir. Tarih, bir yıllık dönemin son günüdür. İndirme yarıda kalırsa aynı komut kaldığı yerden sürer.
+
+## Yöntem ve sınırlar
+
+- Ölçümler METAR raporlarından gelir ve tam dereceye yuvarlanmıştır.
+- Yalnızca 09.00-18.00 arası kıyaslanır, çünkü bazı havalimanları gece rapor vermez.
+- Tahminler ham model çıktısıdır. Hava durumu uygulamaları bunları ayrıca düzeltebilir.
+- Yağışlı gün: ölçümde en az bir yağış raporu, tahminde toplam en az 1 mm.
+- Havalimanının havası, özellikle dağlık yerlerde, şehir merkezinden farklı olabilir.
+- Mevsim görünümü bir eğilimdir. Aylar tek modelden (SEAS5), haftalar ayrı bir modelden (EC46) alınır.
+
+## Kaynaklar
+
+[Open-Meteo](https://open-meteo.com/) (CC BY 4.0) ve [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/). Yapay zekâ desteğiyle (Claude) geliştirildi.

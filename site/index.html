@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tahmin Karnesi: Şehrinin hava tahmini ve kış görünümü</title>
+<meta name="description" content="Şehrinin 7 günlük hava tahmini, mevsim görünümü ve bu tahminlere ne kadar güvenebileceğin.">
+<link rel="icon" type="image/png" href="gorsel/simge-64.png">
+<meta property="og:title" content="Tahmin Karnesi"><meta property="og:description" content="Şehrinin hava tahmini, günlük öneriler ve kış görünümü"><meta property="og:image" content="https://erent8.github.io/tahmin-karnesi/gorsel/paylasim.jpg"><meta property="og:url" content="https://erent8.github.io/tahmin-karnesi/"><meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="gorsel/simge-192.png">
+<meta name="theme-color" content="#f3f6f7" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0f1315" media="(prefers-color-scheme:dark)">
+<link rel="stylesheet" href="style.css">
+<script>try{const t=localStorage.getItem('tema');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="ust kap">
+  <a class="marka" href="./"><img src="gorsel/simge-64.png" alt="" width="38" height="38">Tahmin Karnesi</a>
+  <button class="sade" id="tema" type="button">Koyu tema</button>
+</header>
+<main class="kap">
+  <h1 class="gizli">Şehrinin hava durumu</h1>
+  <div class="arama">
+    <label class="gizli" for="sehir">Şehir veya ilçe</label>
+    <input id="sehir" type="text" role="combobox" aria-expanded="false" aria-controls="oneriler" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Şehrini veya ilçeni yaz">
+    <button type="button" id="konum">Konumumu kullan</button>
+    <ul id="oneriler" role="listbox" aria-label="Öneriler" hidden></ul>
+  </div>
+  <p id="konumnot" role="status"></p>
+  <nav id="kayitlilar" aria-label="Kayıtlı şehirler" hidden></nav>
+  <section class="bugun" id="bugun" hidden>
+    <img id="manzara" alt="" width="1536" height="1024">
+    <div class="ustyazi">
+      <div class="yersatir"><h2 id="hyer"></h2><button type="button" id="kaydet" aria-pressed="false">Şehri kaydet</button></div>
+      <div class="simdi" id="simdi"></div>
+      <p class="cumle" id="hcumle" aria-live="polite"></p>
+      <p class="guncel" id="guncel"></p>
+    </div>
+  </section>
+  <section class="kart" id="saatkart" hidden><h2>Saat saat</h2><p class="gizli" id="saatozet"></p><div class="saatler" id="saatler" tabindex="0" role="group" aria-label="24 saatlik tahmin, yana kaydır"></div></section>
+  <section class="kart" id="onerikart" hidden><h2 id="oneribaslik"></h2><ul class="yasam" id="oneriler2"></ul></section>
+  <section class="kart" id="hafta" hidden>
+    <h2>Günlük tahmin</h2>
+    <ul class="gunler" id="gunler"></ul>
+    <button type="button" class="ikincil" id="dahafazla">14 günü göster</button>
+    <p class="soluk" id="uzunnot" hidden>7 günden sonrası genel fikir verir, ayrıntısı değişebilir.</p>
+    <p class="guven" id="uyum" hidden></p>
+    <p class="guven" id="guven" hidden></p>
+  </section>
+  <section id="ayrintikart" hidden><h2 class="gizli">Ayrıntılar</h2><div class="ayrintilar" id="ayrintilar"></div></section>
+  <section class="kart" id="haritakart"><div class="basluk"><h2>Türkiye geneli</h2><div class="filtre" id="haritagun" role="group" aria-label="Gün"></div></div><p class="soluk">Günün en yüksek sıcaklığı. Bir ile dokunarak ayrıntısını aç.</p><div id="harita"></div></section>
+  <section class="kart" id="mevsimkart" hidden>
+    <div id="micerik">
+      <h2 id="mbaslik"></h2>
+      <p class="giriscumle" id="mozet"></p>
+      <div class="aylar" id="aylar"></div>
+      <div id="haftakutu"><h3>Hafta hafta sıcaklık</h3><ul class="haftalar" id="haftalar"></ul></div>
+      <p class="not"><b>Bu bir eğilim, kesin tahmin değil.</b> Aylar sonrasında hangi gün kar yağacağını kimse bilemez. Avrupa Merkezi'nin 51 ayrı senaryosu, mevsimin genel olarak nereye yattığını gösterir ve yanılabilir. “Normal”, aynı ayın uzun yıllar ortalamasıdır. Değerler şehrin çevresindeki geniş bir bölgeyi temsil eder.</p>
+    </div>
+    <p id="mhata" hidden>Mevsim görünümü şu an alınamadı. Birazdan sayfayı yenile.</p>
+  </section>
+  <details class="acilir" id="meraklisi">
+  <summary><span>Tahminler geçen yıl ne kadar tuttu?</span><small>Modellerin karşılaştırması ve ayrıntılı grafikler</small></summary>
+  <p id="durum" role="status" aria-live="polite">Karne yükleniyor…</p>
+  <div id="karne" hidden>
+    <section class="kart ozet">
+      <div>
+        <h2 id="yer"></h2>
+        <p class="soluk" id="kaynak"></p>
+        <p class="uyari" id="uyari" hidden></p>
+      </div>
+      <div class="filtre" id="mevsim" role="group" aria-label="Dönem"></div>
+      <div class="buyuk"><span class="rakam" id="rakam"></span><p id="cumle"></p></div>
+      <dl class="kutular" id="kutular"></dl>
+    </section>
+
+    <section class="kart">
+      <h3 id="b1"></h3>
+      <p class="soluk">Günün en yüksek sıcaklığında ortalama hata, °C. Aşağıda olan daha iyi.</p>
+      <div class="lejant" id="l1"></div>
+      <div class="grafik" id="g1"></div>
+      <details><summary>Tablo olarak gör</summary><div class="tablo" id="t1"></div></details>
+    </section>
+
+    <section class="kart">
+      <div class="basluk"><h3>Gün gün: tahmin mi yanıldı, hava mı şaşırttı?</h3>
+        <div class="secimler"><div class="filtre" id="tmodel" role="group" aria-label="Model"></div><div class="filtre" id="tgun" role="group" aria-label="Tahmin günü"></div></div></div>
+      <p class="soluk" id="takvimozet"></p>
+      <div class="grafik kaydir" id="g2" tabindex="0" role="group" aria-label="Günlük hata takvimi"></div>
+      <div class="olcek" id="l2"></div>
+    </section>
+
+    <section class="kart">
+      <h3 id="b3"></h3>
+      <p class="soluk" id="yagmuraciklama"></p>
+      <div class="iki" id="g3"></div>
+    </section>
+
+    <section class="kart">
+      <h3 id="b4"></h3>
+      <p class="soluk">Her nokta bir istasyon. Yarının tahmininde en iyi modelin yıllık ortalama hatası, °C. Karnesini açmak için bir noktaya tıkla.</p>
+      <div class="grafik" id="g4"></div>
+    </section>
+  </div>
+  <section class="yontem">
+    <h2>Karneyi nasıl ölçtük?</h2>
+    <p><b>Gerçekleşen hava:</b> Havalimanlarının saatlik gözlem raporları (METAR). Şehrine en yakın istasyonu kullanıyoruz. Sıcaklıklar bu raporlarda tam dereceye yuvarlanır.</p>
+    <p><b>Tahmin:</b> Avrupa (ECMWF), ABD (GFS) ve Almanya (ICON) modellerinin 1 ile 7 gün önceden ürettiği ham çıktılar. Telefonundaki uygulama bunları ayrıca düzeltiyor olabilir. ICON'un 7. gün verisi yok.</p>
+    <p><b>Kıyas:</b> 09.00 ile 18.00 arasındaki en yüksek sıcaklık ve yağış. Bazı havalimanları gece rapor vermediği için geceyi katmadık. "Hava aynı kalır" çizgisi, bugünkü sıcaklığın ileride de süreceğini varsayar. İyi bir tahmin bu çizginin altında kalmalıdır.</p>
+    <p><b>Yağış:</b> Ölçümde en az bir yağış raporu, tahminde toplam en az 1 mm yağış aranır. Çok hafif çisentiler bu yüzden "kaçırılmış" sayılabilir.</p>
+    <p class="soluk" id="donem"></p>
+  </section>
+  </details>
+  <footer>
+    <p>Resmî uyarılar için <a href="https://www.mgm.gov.tr/">Meteoroloji Genel Müdürlüğü</a>'nü takip et.</p>
+    <p>Manzara çizimleri yapay zekâ (ChatGPT) ile üretildi. Harita: Natural Earth. Hava kalitesi: CAMS.</p>
+    <p>Tahminler ve şehir arama: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Mevsim görünümü: ECMWF. Ölçümler: <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>.</p>
+  </footer>
+</main>
+<div id="ipucu" role="tooltip" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
