@@ -1,6 +1,6 @@
 // Uyarılar, hafta sonu, deniz, bahçe, kayak ve iki şehri karşılaştırma
 import { $, kac, getir, uzaklik, oku } from './ortak.js'
-import { nf, gunAdi, kodla, simge, islak } from './hava.js'
+import { nf, gunAdi, kodla, simge, islak, kediGiydir } from './hava.js'
 
 const buyut = s => s[0].toLocaleUpperCase('tr') + s.slice(1)
 const gunSoz = (t, bugun) => t === bugun ? 'Bugün' : Date.parse(t) - Date.parse(bugun) === 864e5 ? 'Yarın' : buyut(gunAdi(t))
@@ -38,9 +38,10 @@ export function haftaSonuCiz(h) {
   const bak = l.map(({ t, i }) => {
     const [tur, ad] = kodla(d.weather_code[i]), a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], y = d.precipitation_probability_max[i] ?? 0, r = d.wind_gusts_10m_max[i], yas = y >= 50 || (islak(tur) && y >= 30)
     const soz = tur === 'kar' && y >= 40 ? 'Kar keyfi yapılabilir, yollar kaygan olabilir.' : yas ? 'Sinema, müze ya da ev günü için uygun.' : r >= 50 ? 'Kuru ama rüzgârlı. Korunaklı yerler daha rahat.' : b >= 32 ? 'Sıcak olacak. Sabah ve akşamüstü daha rahat.' : b >= 16 ? 'Piknik ve gezi için güzel bir gün.' : b >= 8 ? 'Yürüyüş için uygun, ceket gerekir.' : 'Kuru ama soğuk. Kısa gezi ve sıcak bir çay iyi gider.'
-    return { p: (yas ? 40 : 0) + y / 4 + Math.abs(b - 22) + Math.max(0, r - 35) / 3, t, html: `<div class="hsgun">${simge(tur, true, 76)}<div><h3>${buyut(gunAdi(t))} <small>${new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</small></h3><p class="deger">${nf(b)}° <small>gece ${nf(a)}°</small></p><p class="soluk">${ad}, yağış ihtimali %${nf(y)}</p><p>${soz}</p></div></div>` }
+    return { kar: tur === 'kar', yas, b, r, p: (yas ? 40 : 0) + y / 4 + Math.abs(b - 22) + Math.max(0, r - 35) / 3, t, html: `<div class="hsgun">${simge(tur, true, 76)}<div><h3>${buyut(gunAdi(t))} <small>${new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</small></h3><p class="deger">${nf(b)}° <small>gece ${nf(a)}°</small></p><p class="soluk">${ad}, yağış ihtimali %${nf(y)}</p><p>${soz}</p></div></div>` }
   })
   const fark = bak.length > 1 ? bak[0].p - bak[1].p : 0
+  const iyi = bak[fark > 0 ? 1 : 0]; kediGiydir('hskart', 'gezi', { yagis: iyi.yas && !iyi.kar, his: iyi.kar ? 0 : iyi.b, hamle: iyi.r })
   $('hsbaslik').textContent = bak.length < 2 || Math.abs(fark) < 4 ? 'Hafta sonu nasıl?' : `Hafta sonu dışarısı için ${gunAdi(bak[fark < 0 ? 0 : 1].t)} daha iyi`
   $('hsgunler').innerHTML = bak.map(x => x.html).join(''); $('hsnot').hidden = c.i < 6
 }

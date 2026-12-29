@@ -123,12 +123,25 @@ export function karneGeldi(v) { karne = v; haftaCiz() }
 /* ---------- manzara ---------- */
 const BOLGE = { karadeniz: 'Karadeniz', marmara: 'Marmara', ege: 'Ege', akdeniz: 'Akdeniz', ic: 'İç Anadolu', dogu: 'Doğu Anadolu', guneydogu: 'Güneydoğu Anadolu' }
 export const bolgeAdi = b => BOLGE[b] ?? ''
-// Karadeniz'in beş, diğer bölgelerin üç çizimi var (gündüz, gece, kar). Bulut, yağmur ve kar taneleri çizimin üzerine hareketli eklenir
-export function sahneKur(bolge = 'karadeniz', sahne, gunduz) {
-  const kd = bolge === 'karadeniz', k = document.documentElement, ad = kd ? !gunduz && sahne !== 'kar' ? 'gece' : sahne : sahne === 'kar' ? `${bolge}-kar` : gunduz ? bolge : `${bolge}-gece`
+// Sonbahar 20 Eylül'de, kış 1 Aralık'ta başlar. Bahar ve yaz ortak çizimi kullanır
+export function mevsim(t = new Date(Date.now() + 108e5).toISOString()) { const g = t.slice(5, 10); return g >= '12-01' || g < '03-01' ? 'kis' : g >= '09-20' ? 'guz' : '' }
+// Hangi çizim, hangi renk süzgeci? Yerde kar varsa gündüz de karlı çizim gelir. Bulut, yağmur ve kar taneleri çizimin üzerine hareketli eklenir
+export function cizimSec(bolge, sahne, gunduz, karli, m = mevsim()) {
+  const kd = bolge === 'karadeniz'
+  if (sahne === 'kar' || (gunduz && karli)) return [kd ? 'kar' : `${bolge}-kar`, gunduz ? sahne === 'kar' ? '' : sahne : 'karanlik']
+  if (!gunduz) return [kd ? 'gece' : `${bolge}-gece`, '']
+  return m ? [`${bolge}-${m}`, sahne] : kd ? [sahne, ''] : [bolge, sahne]
+}
+export function sahneKur(bolge = 'karadeniz', sahne, gunduz, karli) {
+  const k = document.documentElement, [ad, suz] = cizimSec(bolge, sahne, gunduz, karli)
   $('manzara').src = `gorsel/${ad}.webp`; k.style.setProperty('--arka', `url(gorsel/arka/${ad}.webp)`)
-  for (const e of [k, $('bugun')]) { e.dataset.sahne = sahne; e.dataset.isik = gunduz ? 'gunduz' : 'gece'; e.dataset.suz = sahne === 'kar' ? gunduz ? '' : 'karanlik' : !gunduz || kd ? '' : sahne }
+  for (const e of [k, $('bugun')]) { e.dataset.sahne = sahne; e.dataset.isik = gunduz ? 'gunduz' : 'gece'; e.dataset.suz = suz }
   $('bolge').textContent = bolgeAdi(bolge)
+}
+// Kartlardaki kedi o günün havasına göre giyinir, özel bir durum yoksa kartın kendi kedisi kalır
+export function kediGiydir(kart, asil, { yagis, his, hamle }) {
+  const e = $(kart).querySelector('.kedi'), y = `gorsel/kedi-${yagis ? 'yagmur' : his <= 6 ? 'soguk' : his >= 30 ? 'sicak' : hamle >= 50 ? 'ruzgar' : asil}.webp`
+  if (e.getAttribute('src') !== y) e.src = y
 }
 // Üstteki üç kısa cevap: kıyafet hep var, diğer ikisi o günün en önemli konuları
 function kisaCiz(h, aqi) {
@@ -211,11 +224,11 @@ export async function havaAc(y) {
   const kokH = 'https://api.open-meteo.com/v1/forecast', uyum = sor(kokH, { models: 'ecmwf_ifs025,gfs_seamless,icon_seamless', daily: 'temperature_2m_max', forecast_days: 7 }).catch(() => null)
   try {
     let eski = null
-    const h = await sor(kokH, { forecast_days: 14, current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m', hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day,visibility,relative_humidity_2m,wind_gusts_10m,uv_index,snowfall,soil_temperature_6cm,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max,precipitation_sum,et0_fao_evapotranspiration' }).then(h => { tahminSakla(y, h); return h }).catch(e => { eski = sakliTahmin(y); if (!eski) throw e; return eski.h })
+    const h = await sor(kokH, { forecast_days: 14, current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,snow_depth', hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day,visibility,relative_humidity_2m,wind_gusts_10m,uv_index,snowfall,soil_temperature_6cm,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max,precipitation_sum,et0_fao_evapotranspiration' }).then(h => { tahminSakla(y, h); return h }).catch(e => { eski = sakliTahmin(y); if (!eski) throw e; return eski.h })
     if (no !== istek) return
     hava = h; const c = h.current, [tur, ad] = kodla(c.weather_code)
     const sahne = tur === 'kar' || (c.is_day && c.temperature_2m <= 1 && kodla(h.daily.weather_code[0])[0] === 'kar') ? 'kar' : islak(tur) ? 'yagmur' : !c.is_day ? 'gece' : tur === 'bulutlu' || tur === 'sis' ? 'bulutlu' : 'acik'
-    sahneKur(y.bolge, sahne, !!c.is_day); kisaCiz(h)
+    sahneKur(y.bolge, sahne, !!c.is_day, c.snow_depth >= .03); kisaCiz(h)
     $('simdi').innerHTML = `<span class="derece">${nf(c.temperature_2m)}°</span>${simge(tur, !!c.is_day, 92)}<p><b>${ad}</b>Hissedilen ${nf(c.apparent_temperature)}°</p>`
     $('hdurum').textContent = eski ? `${navigator.onLine ? 'Güncel tahmin alınamadı' : 'İnternet bağlantısı yok'}. ${eski.saat < 1 ? 'Son bir saat içinde' : `${nf(eski.saat)} saat önce`} alınan tahmin gösteriliyor.` : ''; $('bugun').classList.toggle('eski', !!eski); $('hcumle').textContent = ozetCumle(h.daily); $('ozetic').hidden = $('ozetac').getAttribute('aria-expanded') !== 'true'; $('guncel').textContent = `Saat ${c.time.slice(11, 16).replace(':', '.')}`
     for (const k of ['saatkart', 'onerikart', 'hafta']) $(k).hidden = false

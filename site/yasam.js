@@ -1,6 +1,6 @@
 // Ayrıntı kutuları, günlük öneriler ve Türkiye haritası
 import { $, kac, getir, uzaklik } from './ortak.js'
-import { nf, gunAdi, kodla, simgeSvg } from './hava.js'
+import { nf, gunAdi, kodla, simgeSvg, kediGiydir } from './hava.js'
 
 const saatYaz = s => s.slice(11, 16).replace(':', '.')
 const kutu = (ad, deger, alt, ek = '') => `<div class="kutucuk"><h3>${ad}</h3><p class="deger">${deger}</p>${ek}<p class="soluk">${alt}</p></div>`
@@ -29,6 +29,8 @@ export function oneriCiz(h) {
   const s = H.time.map((t, i) => ({ i, t, sa: +t.slice(11, 13) })).filter(x => x.t.startsWith(gun) && x.sa >= Math.max(8, g ? 8 : simdi + 1) && x.sa <= 21)
   const al = k => s.map(x => H[k][x.i]).filter(v => v != null), enk = Math.min(...al('apparent_temperature')), enb = Math.max(...al('apparent_temperature')), yag = Math.max(0, ...al('precipitation_probability')), nem = al('relative_humidity_2m').reduce((a, b, _, l) => a + b / l.length, 0)
   const ist = s.map(x => H.precipitation[x.i]).reduce((a, b) => a + (b ?? 0), 0), o = []
+  const kar = s.some(x => kodla(H.weather_code[x.i])[0] === 'kar') && yag >= 40
+  kediGiydir('onerikart', 'selam', { yagis: yag >= 50 && !kar, his: kar ? 0 : enb >= 30 ? enb : enk, hamle: Math.max(0, ...al('wind_gusts_10m')) })
   $('oneribaslik').textContent = g ? 'Yarına hazırlık' : 'Bugün için öneriler'
   o.push(['Ne giymeli?', enk < 0 ? 'Kalın mont, bere ve eldiven' : enk < 8 ? 'Kalın mont' : enk < 14 ? 'Mont veya kalın hırka' : enk < 19 ? 'Ceket veya hırka' : enk < 26 ? 'İnce kıyafet yeter' : 'Yazlık ve şapka', `Hissedilen ${nf(enk)}° ile ${nf(enb)}° arasında.`, 1])
   o.push(['Şemsiye', yag >= 60 ? 'Gerekli' : yag >= 30 ? 'Gerekebilir' : 'Gerek yok', `Yağış ihtimali en çok %${nf(yag)}.`, yag >= 60 ? 3 : yag >= 30 ? 2 : 1])

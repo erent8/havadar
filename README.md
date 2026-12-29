@@ -24,7 +24,7 @@
 - Tahminin en çok ve en az tuttuğu yerler, harita ve liste
 - Şehrin 1981'den bu yana nasıl ısındığı (NASA POWER)
 - Türkiye haritası ve üç büyük modelin aynı fikirde olup olmadığı
-- Yedi coğrafi bölgeye özel gündüz, gece ve kar manzaraları, hava ikonları (ChatGPT ile üretildi), telefona kurulabilir
+- Yedi coğrafi bölgeye özel gündüz, gece, sonbahar, kış ve kar manzaraları; o günün havasına göre giyinen kedi, hava ikonları (ChatGPT ile üretildi), telefona kurulabilir
 - Buzlu cam görünümü; yazı karşıtlığı tüm manzaralarda ölçüldü
 - Önümüzdeki üç ayın görünümü: ECMWF SEAS5 mevsim tahmininin 51 senaryosu, normalle karşılaştırmalı
 - Tahminlerin son bir yılda gerçekte ne kadar tuttuğu
