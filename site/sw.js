@@ -1,5 +1,5 @@
 // Yalnızca sitenin kendi dosyalarını saklar. Hava verisi hiç saklanmaz, böylece eski tahmin gösterilmez.
-const AD = 'havadar-3', TEMEL = ['./', 'style.css', 'cam.css', 'app.js', 'hava.js', 'yasam.js', 'planla.js', 'iklim.js', 'ekstra.js', 'karne.js', 'hakkinda.html', 'ortak.js', 'data/istasyonlar.json', 'data/yerler.json', 'data/harita.json']
+const AD = 'havadar-4', TEMEL = ['./', 'style.css', 'cam.css', 'app.js', 'hava.js', 'yasam.js', 'planla.js', 'iklim.js', 'ekstra.js', 'karne.js', 'hakkinda.html', 'ortak.js', 'data/istasyonlar.json', 'data/yerler.json', 'data/harita.json']
 self.addEventListener('install', e => e.waitUntil(caches.open(AD).then(c => c.addAll(TEMEL)).then(() => self.skipWaiting())))
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== AD).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {

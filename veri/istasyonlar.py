@@ -9,7 +9,7 @@ ISTASYONLAR = {k: tuple(v.split("|")) for k, v in {
 "LTCA":"Elazığ|Elazığ","LTCD":"Erzincan|Erzincan","LTCE":"Erzurum|Erzurum","LTBI":"Eskişehir|Eskişehir",
 "LTBY":"Eskişehir Hasan Polatkan|Eskişehir","LTAJ":"Gaziantep|Gaziantep","LTFK":"Gökçeada|Çanakkale","LTCW":"Yüksekova|Hakkâri",
 "LTDA":"Hatay|Hatay","LTCT":"Iğdır|Iğdır","LTFC":"Isparta|Isparta","LTFM":"İstanbul|İstanbul","LTBA":"İstanbul Atatürk|İstanbul",
-"LTFJ":"Sabiha Gökçen|İstanbul","LTBJ":"Adnan Menderes|İzmir","LTBL":"İzmir Çiğli|İzmir","LTFA":"İzmir Kaklıç|İzmir",
+"LTFJ":"Sabiha Gökçen|İstanbul","LTBJ":"İzmir Adnan Menderes|İzmir","LTBL":"İzmir Çiğli|İzmir","LTFA":"İzmir Kaklıç|İzmir",
 "LTFB":"Selçuk-Efes|İzmir","LTCN":"Kahramanmaraş|Kahramanmaraş","LTCF":"Kars|Kars","LTAL":"Kastamonu|Kastamonu",
 "LTAU":"Kayseri|Kayseri","LTAN":"Konya|Konya","LTAT":"Malatya|Malatya","LTCR":"Mardin|Mardin","LTAP":"Amasya Merzifon|Amasya",
 "LTCK":"Muş|Muş","LTAZ":"Nevşehir Kapadokya|Nevşehir","LTCB":"Ordu-Giresun|Ordu","LTFO":"Rize-Artvin|Rize",
