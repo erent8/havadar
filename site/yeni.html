@@ -54,7 +54,15 @@
   <section class="kart"><div class="bas"><h2>Şu an Türkiye</h2><small id="tsira"></small></div><div class="turler sirala" id="sirala" role="group" aria-label="Sıralama"></div><ol class="liste" id="liste"></ol></section>
 </main>
 
-<nav class="alt" id="alt" aria-label="Bölümler"><button type="button" data-s="bugun" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg>Bugün</button><button type="button" data-s="radar"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9M12 16a4 4 0 1 1 4-4M12 12l7-7"/></svg>Radar</button><button type="button" data-s="kesfet"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.500 8.500l-2 5-5 2 2-5z"/></svg>Keşfet</button><a href="./"><svg viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>Planla</a></nav>
+<main id="s-planla" hidden>
+  <h1 class="gizli">Planla</h1>
+  <section class="kart" id="pl-hafta"><h2>Hafta sonuna bakılıyor…</h2></section>
+  <section class="kart" id="pl-serit"></section>
+  <section class="kart"><div class="bas"><h2>Planlarım</h2><button type="button" class="dugme acik ufak" id="pl-ekle">Plan ekle</button></div><ul class="gunliste" id="pl-planlar" aria-live="polite"></ul></section>
+  <section class="isler" id="pl-isler" aria-label="Ne zaman, nerede"></section>
+</main>
+
+<nav class="alt" id="alt" aria-label="Bölümler"><button type="button" data-s="bugun" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg>Bugün</button><button type="button" data-s="radar"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9M12 16a4 4 0 1 1 4-4M12 12l7-7"/></svg>Radar</button><button type="button" data-s="kesfet"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.500 8.500l-2 5-5 2 2-5z"/></svg>Keşfet</button><button type="button" data-s="planla"><svg viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>Planla</button></nav>
 
 <dialog id="kagit"><div class="tut" id="tut" aria-hidden="true"></div><button type="button" class="yuvar kapat" id="kapat" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="kagitic"></div></dialog>
 <script type="module" src="yeni.js"></script></body></html>

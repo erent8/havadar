@@ -3,7 +3,7 @@ import { $, kac, getir, uzaklik } from './ortak.js'
 
 const nf = (v, b = 0) => { const y = Number(v).toFixed(b); return (+y === 0 ? (0).toFixed(b) : y).replace('.', ',') }, sa = t => t.slice(11, 16).replace(':', '.'), buyut = s => s[0].toLocaleUpperCase('tr') + s.slice(1)
 export const YAYLA = [['Ayder', 40.953, 41.102], ['Pokut', 40.96, 41.021], ['Huser', 40.972, 41.117], ['Gito', 40.903, 40.914], ['Elevit', 40.856, 41.013], ['Anzer', 40.592, 40.518], ['Kafkasör', 41.152, 41.772], ['Borçka Karagöl', 41.385, 41.854], ['Şavşat Karagöl', 41.308, 42.484], ['Sultanmurat', 40.644, 40.151], ['Hıdırnebi', 40.967, 39.433], ['Kadırga', 40.722, 39.334], ['Zigana', 40.642, 39.4], ['Bektaş', 40.65, 38.243], ['Çambaşı', 40.627, 37.963], ['Perşembe', 40.627, 37.298], ['Yedigöller', 40.941, 31.756], ['Abant', 40.605, 31.28]]
-const KARA = 'Artvin,Rize,Trabzon,Giresun,Ordu,Samsun,Sinop,Kastamonu,Bartın,Zonguldak,Karabük,Bolu,Düzce,Gümüşhane,Bayburt'.split(','), CAY = 'Artvin,Rize,Trabzon,Giresun'.split(','), FINDIK = 'Ordu,Giresun,Samsun,Trabzon,Rize,Artvin,Düzce,Sakarya,Zonguldak,Bartın,Kastamonu,Sinop,Kocaeli'.split(',')
+const KARA = 'Artvin,Rize,Trabzon,Giresun,Ordu,Samsun,Sinop,Kastamonu,Bartın,Zonguldak,Karabük,Bolu,Düzce,Gümüşhane,Bayburt'.split(','); export const CAY = 'Artvin,Rize,Trabzon,Giresun'.split(','), FINDIK = 'Ordu,Giresun,Samsun,Trabzon,Rize,Artvin,Düzce,Sakarya,Zonguldak,Bartın,Kastamonu,Sinop,Kocaeli'.split(',')
 export const yakinYayla = (yer, n = 5) => YAYLA.map(y => ({ ad: y[0], e: y[1], b: y[2], km: uzaklik(yer.enlem, yer.boylam, y[1], y[2]) })).filter(y => y.km <= 90).sort((a, b) => a.km - b.km).slice(0, n)
 export const yoreMi = (yer, il) => KARA.includes(il) && yakinYayla(yer, 1).length > 0
 
