@@ -5,6 +5,7 @@ import { izgara, boya, deger, akis as ruzgarAkisi, depremler, maske, varis, KOSE
 import { karneAl, neden, grafik } from './soz.js'
 import { kur as kesifKur } from './kesif.js'
 import { turAc, soruCiz } from './tur.js'
+import { yoreMi, yoreCiz, bahce, yamac, motorCiz, motorPuan } from './yore.js'
 
 /* ---------- küçük yardımcılar ---------- */
 const nf = (x, n = 0) => (Object.is(Math.round(x), -0) && !n ? 0 : x).toLocaleString('tr-TR', { minimumFractionDigits: n, maximumFractionDigits: n })
@@ -329,13 +330,13 @@ async function gecmis(no) {
 }
 
 /* ---------- akış: yukarı kaydırınca sahne, yana kaydırınca şehir değişir ---------- */
-const akis = $('s-bugun'), SAHNE = { plan: 'Günün planı', karne: 'Dün ne dedik, ne oldu', yagis: 'En yakın yağış', oneri: 'Günlük öneriler', olcum: 'Saat saat ölçümler', gecmis: 'Geçmişte bugün', gece: 'Bu gece gökyüzü', gunler: '14 gün', turkiye: 'Türkiye şu an', soru: 'Günün sorusu' }
-let gozcu = null, gokKare = 0, cubukta = false, bilZ = 0
+const akis = $('s-bugun'), SAHNE = { plan: 'Günün planı', karne: 'Dün ne dedik, ne oldu', yagis: 'En yakın yağış', yore: 'Yayla ve sahil (Karadeniz)', motor: 'Motosiklet puanı', oneri: 'Günlük öneriler', olcum: 'Saat saat ölçümler', gecmis: 'Geçmişte bugün', gece: 'Bu gece gökyüzü', gunler: '14 gün', turkiye: 'Türkiye şu an', soru: 'Günün sorusu' }
+let yorede = false, yuk = 0, bah = null, gozcu = null, gokKare = 0, cubukta = false, bilZ = 0
 const bildir = (t, s = 3200) => { clearTimeout(bilZ); $('durum').textContent = t; if (s) bilZ = setTimeout(() => { $('durum').textContent = '' }, s) }
-const duzen = () => { const k = oku('sahneler', []).filter(x => SAHNE[x.s]), v = s => k.some(x => x.s === s) ? [] : [{ s, a: true }]; return [...v('plan'), ...k, ...Object.keys(SAHNE).filter(s => s !== 'plan').flatMap(v)] }
+const duzen = () => { const k = oku('sahneler', []).filter(x => SAHNE[x.s]), v = s => k.some(x => x.s === s) ? [] : [{ s, a: s !== 'motor' }]; return [...v('plan'), ...k, ...Object.keys(SAHNE).filter(s => s !== 'plan').flatMap(v)] }
 const sahneEl = s => akis.querySelector(`[data-s=${s}]`)
 function duzenUygula() {
-  for (const { s, a } of duzen()) { const e = sahneEl(s); e.hidden = !a; akis.insertBefore(e, akis.querySelector('.son')) }
+  for (const { s, a } of duzen()) { const e = sahneEl(s); e.hidden = !a || s === 'yore' && !yorede; akis.insertBefore(e, akis.querySelector('.son')) }
   const g = [...akis.querySelectorAll('.sahne[data-s]')].filter(e => !e.hidden); $('noktalar').innerHTML = g.map(e => `<i data-s="${e.dataset.s}"></i>`).join('')
   gozcu?.disconnect(); gozcu = new IntersectionObserver(l => { for (const x of l) { const s = x.target.dataset.s; if (x.intersectionRatio >= .5) { x.target.classList.add('gor'); sahneGec(s) } else if (x.intersectionRatio < .1) x.target.classList.remove('gor') } }, { root: akis, threshold: [0, .1, .5] }); g.forEach(e => gozcu.observe(e))
 }
@@ -344,7 +345,7 @@ function sahneGec(s) { // yanındaki sahnenin verisi önceden hazırlanır
   if (!H) return; const l = [...akis.querySelectorAll('.sahne[data-s]')].filter(e => !e.hidden), i = l.findIndex(e => e.dataset.s === s); for (const e of [l[i], l[i + 1]]) if (e) hazirla(e.dataset.s)
 }
 let hazir = {}
-function hazirla(s) { if (hazir[s] === istek) return; hazir[s] = istek; if (s === 'karne') karneCiz(istek); if (s === 'yagis') miniCiz(istek); if (s === 'gecmis') gecmis(istek); if (s === 'turkiye') turkiyeCiz(istek) }
+function hazirla(s) { if (hazir[s] === istek) return; hazir[s] = istek; if (s === 'karne') karneCiz(istek); if (s === 'yagis') miniCiz(istek); if (s === 'gecmis') gecmis(istek); if (s === 'yore') { const no = istek; yoreCiz({ yer, H, C, b0, bah, gecerli: () => no === istek, kagitAc, simge, kodla }) } if (s === 'turkiye') turkiyeCiz(istek) }
 // Gece sahnesinde gökyüzü bu gecenin saatine kadar akar, çıkınca geri döner
 let gokF = 0
 function gokAkit() { cancelAnimationFrame(gokKare); const g = S.alt.reduce((e, a, k) => a < S.alt[e] ? k : e, 0), son = sahnede === 'gece' ? g : (kon % 24 + 24) % 24, bas = sahnede === 'gece' ? (kon % 24 + 24) % 24 : gokF, t0 = performance.now(); (function k(z) { const o = yavas ? 1 : kis((z - t0) / 1100, 0, 1); gokF = bas + (son - bas) * yumusak(o); gokBoya(kis(gokF, 0, 23.99)); if (o < 1) gokKare = requestAnimationFrame(k) })(t0) }
@@ -353,7 +354,7 @@ function oneriCiz() {
   $('oneri').innerHTML = oneriler(H, D, b0, g0).map(o => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${OIK[o.k]}</svg><div><small>${o.ad}</small><b>${o.soz}</b></div></li>`).join(''); const gz = saatler().filter(i => { const s = +H.time[i].slice(11, 13); return s >= 8 && s <= 20 }), i = gz.length ? gz : saatler(), hs = i.map(j => H.apparent_temperature[j]), en = Math.max(...hs), yg = i.some(j => H.precipitation[j] >= .2 && H.precipitation_probability[j] >= 50 && kodla(H.weather_code[j])[0] !== 'kar'), rz = Math.max(...i.map(j => H.wind_gusts_10m[j]))
   $('onbas').textContent = yg ? 'Şemsiye günü' : rz >= 55 ? 'Rüzgâr sert esiyor' : en < 6 ? 'Sıkı giyinme havası' : en < 14 ? 'Serin bir gün' : en < 28 ? 'Dışarısı güzel' : 'Gölge arayan bir gün'; const k = yg ? 'yagmur' : rz >= 55 ? 'ruzgar' : en < 6 ? 'soguk' : en >= 28 ? 'sicak' : ''; $('kedi').hidden = !k; if (k) $('kedi').src = `gorsel/kedi-${k}.webp`; $('manzara').src = bolge(yer, undefined, hal.gz)[1]
 }
-function uyariCiz() { const l = uyari(H, b0); $('uyari').hidden = !l.length; if (!l.length) return; $('uyari').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.1"/></svg><span><b>${l[0][0]}</b>${l.length > 1 ? ` ve ${l.length - 1} uyarı daha` : ''}</span>`; $('uyari').onclick = () => kagitAc(`<h2>Dikkat</h2>${l.map(([a, s]) => `<p class="buyuk">${a}<br><small>${s}</small></p>`).join('')}<p><small>Bu notlar tahminden hesaplanır, resmî uyarı değildir. Resmî uyarılar: <a href="https://www.mgm.gov.tr/meteouyari/turkiye.aspx">MGM MeteoUyarı</a></small></p>`) }
+function uyariCiz() { const l = [...uyari(H, b0), ...(bah?.u ?? [])], ym = yamac(H, b0); if (yorede && ym.risk) l.push(['Yamaçlara çok yağış', `3 günde yaklaşık ${nf(ym.top)} mm bekleniyor. Dik yamaçlarda toprak kayabilir.`]); $('uyari').hidden = !l.length; if (!l.length) return; $('uyari').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.1"/></svg><span><b>${l[0][0]}</b>${l.length > 1 ? ` ve ${l.length - 1} uyarı daha` : ''}</span>`; $('uyari').onclick = () => kagitAc(`<h2>Dikkat</h2>${l.map(([a, s]) => `<p class="buyuk">${a}<br><small>${s}</small></p>`).join('')}<p><small>Bu notlar tahminden hesaplanır, resmî uyarı değildir. Resmî uyarılar: <a href="https://www.mgm.gov.tr/meteouyari/turkiye.aspx">MGM MeteoUyarı</a></small></p>`) }
 function guvenCiz(m) {
   if (!m) return; S.guv = guven(m.hourly, saatler().map(i => H.time[i])); halkaRenk(); const a = belirsizAralik(S.guv), s = k => sa(H.time[b0 + k]); metin($('guven'), a ? `${a[0] ? s(a[0]) : 'Şimdi'}–${s(Math.min(a[1], 24))} arası belirsiz` : 'Modeller 24 saat için hemfikir'); belir($('guven'), 4)
   $('guven').onclick = () => { const h = m.hourly, i = saatler().map(i => h.time.indexOf(H.time[i])); kagitAc(`<h2>Tahmine ne kadar güvenilir</h2><p class="buyuk">${a ? `${a[0] ? s(a[0]) : 'Şimdi'} ile ${s(Math.min(a[1], 24))} arasında hava modelleri birbirinden ayrılıyor.` : 'Üç hava modeli önümüzdeki 24 saat için birbirine yakın.'}</p><ul class="model">${[['ecmwf_ifs025', 'Avrupa modeli'], ['icon_seamless', 'Almanya modeli'], ['gfs_seamless', 'ABD modeli']].map(([k, ad]) => { const t = i.map(j => h[`temperature_2m_${k}`]?.[j]).filter(v => v != null), y = i.reduce((p, j) => p + (h[`precipitation_${k}`]?.[j] ?? 0), 0); return t.length ? `<li><span>${ad}</span><b>${nf(Math.min(...t))}° / ${nf(Math.max(...t))}°</b><b>${nf(y, 1)} mm</b></li>` : '' }).join('')}</ul><p><small>Halkanın solduğu saatlerde modeller sıcaklıkta ya da yağışta ayrışıyor. O saatlerde tahmin daha kolay değişir.</small></p>`) }
@@ -384,6 +385,9 @@ async function turkiyeCiz(no) {
 }
 $('uclar').onclick = e => { const b = e.target.closest('button'); if (b) { const y = JSON.parse(b.dataset.y); ac({ ad: y[0], enlem: y[2], boylam: y[3] }); akis.scrollTo({ top: 0, behavior: yavas ? 'auto' : 'smooth' }) } }
 $('tumsira').onclick = () => sekme('kesfet')
+$('motorac').onclick = () => { // puan sahnesini açar ve oraya gider
+  const l = duzen(), x = l.find(k => k.s === 'motor'), yeni = !x.a; x.a = true; yaz('sahneler', l); duzenUygula(); sekme('bugun'); akis.scrollTo({ top: sahneEl('motor').offsetTop, behavior: 'instant' }); if (yeni) bildir('Bugün akışına eklendi. Sahneleri düzenle bölümünden kapatılabilir.', 5000)
+}
 $('turac').onclick = $('turac2').onclick = () => { if (H) turAc({ iller: yerler.filter(y => !y[1]), bolge, nf, yavas, ac: y => { kaydi.bugun = 0; if (acikS === 'bugun') akis.scrollTop = 0; else sekme('bugun'); ac(y) } }) }
 /* günün planı: sabah bugünü, akşam yarını anlatır */
 function planCiz() {
@@ -438,6 +442,7 @@ async function ac(y) {
   try {
     const v = veriAl(y), h = await v.h; if (no !== istek) return
     H = h.hourly; D = h.daily; C = h.current; aq = null; b0 = H.time.indexOf(trYaz(Math.max(ms(C.time), Date.now())).slice(0, 13) + ':00'); g0 = D.time.indexOf(H.time[b0].slice(0, 10)); $('yeralt').textContent = `${nf(D.temperature_2m_max[g0])}° / ${nf(D.temperature_2m_min[g0])}°`
+    const il = (n => n[1] || n[0])(yakinYer(y.enlem, y.boylam)), yr = yoreMi(y, il); yuk = h.elevation ?? 0; bah = bahce(D, g0, yuk, il); if (yr !== yorede) { yorede = yr; duzenUygula() } motorCiz(H, b0); $('mson').textContent = sa(H.time[b0 + 23]); $('motoralt').textContent = `Şu an ${motorPuan(H, b0).p}/10. Saat saat sürüş havası`
     halkaCiz(); dilimCiz(); haberCiz(); gunCiz(); kutuCiz(); uyariCiz(); oneriCiz(); planCiz(); soruCiz(trYaz(Date.now()).slice(0, 10), belir); geceCiz(); $('olson').textContent = sa(H.time[b0 + 23]); metin($('guven'), 'Saatler için halka çevrilir'); $('guven').onclick = null; $('osimge').dataset.s = ''; yazili = -1; kon %= 24; hed = kon; anCiz(); if (sahnede === 'gece') gokAkit(); saatSec(0); document.body.classList.remove('ilk', 'bekle'); sahneGec(sahnede); if (M) { isn.setLngLat([y.boylam, y.enlem]); M[$('s-radar').hidden || yavas ? 'jumpTo' : 'flyTo']({ center: [y.boylam, y.enlem] }) } if (!$('s-kesfet').hidden) kesfetAc()
     v.q.then(q => { if (no === istek && q) { aq = q.hourly; kutuCiz() } }); v.m.then(m => { if (no === istek) guvenCiz(m) }); const l = sehirler(), n = l.findIndex(k => k.ad === y.ad); if (l.length > 1) setTimeout(() => { if (no === istek) for (const d of [1, l.length - 1]) veriAl(l[(n + d) % l.length]) }, 1500)
   } catch (e) { console.error(e); if (no === istek) { document.body.classList.remove('bekle'); bildir('Hava durumu şu an alınamadı. Biraz sonra yeniden denenebilir.', 0) } }
