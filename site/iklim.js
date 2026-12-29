@@ -12,10 +12,13 @@ async function agAl(yol) {
   const c = document.createElement('canvas').getContext('2d'); c.lineWidth = 75
   // Yalnız Türkiye'nin içindeki ve sınıra yakın noktaları iste
   const n = []; for (let i = 0; i < NE; i++) for (let j = 0; j < NB; j++) { const e = E0 + i * DE, b = B0 + j * DB; if (c.isPointInPath(yol, X(b), Y(e)) || c.isPointInStroke(yol, X(b), Y(e))) n.push([i, j, e, b]) }
-  const sakli = JSON.parse(sessionStorage.getItem('yagis') ?? 'null'); if (sakli && Date.now() - sakli.an < 18e5) return sakli
+  const sakli = JSON.parse(sessionStorage.getItem('yagis2') ?? 'null'); if (sakli && Date.now() - sakli.an < 18e5) return sakli
   const l = await getir('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: n.map(x => x[2].toFixed(2)).join(), longitude: n.map(x => x[3].toFixed(2)).join(), hourly: 'precipitation', forecast_hours: 48, timezone: 'Europe/Istanbul' }), 30000)
-  const v = { an: Date.now(), saat: l[0].hourly.time, deger: l[0].hourly.time.map((_, s) => { const d = Array(NE * NB).fill(null); n.forEach(([i, j], k) => d[i * NB + j] = l[k].hourly.precipitation[s]); return d }) }
-  try { sessionStorage.setItem('yagis', JSON.stringify(v)) } catch { }
+  const v = { an: Date.now(), saat: l[0].hourly.time, deger: l[0].hourly.time.map((_, s) => { const d = Array(NE * NB).fill(null); n.forEach(([i, j], k) => d[i * NB + j] = l[k].hourly.precipitation[s])
+    // Sınır dışındaki boş noktaları komşularının ortalamasıyla doldur; harita kenarında keskin basamak kalmasın
+    for (let tur = 0; tur < 2; tur++) { const e = [...d]; for (let i = 0; i < NE; i++) for (let j = 0; j < NB; j++) if (e[i * NB + j] == null) { const v = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(c => i + a < 0 || i + a >= NE || j + c < 0 || j + c >= NB ? null : e[(i + a) * NB + j + c])).filter(v => v != null); if (v.length) d[i * NB + j] = v.reduce((a, b) => a + b) / v.length } }
+    return d.map(v => v == null ? null : +v.toFixed(2)) }) }
+  try { sessionStorage.setItem('yagis2', JSON.stringify(v)) } catch { }
   return v
 }
 export async function yagisAc() {

@@ -38,7 +38,7 @@ export function haftaSonuCiz(h) {
   const bak = l.map(({ t, i }) => {
     const [tur, ad] = kodla(d.weather_code[i]), a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], y = d.precipitation_probability_max[i] ?? 0, r = d.wind_gusts_10m_max[i], yas = y >= 50 || (islak(tur) && y >= 30)
     const soz = tur === 'kar' && y >= 40 ? 'Kar keyfi yapılabilir. Yola çıkacaksan dikkatli ol.' : yas ? 'Sinema, müze ya da ev günü için uygun.' : r >= 50 ? 'Kuru ama rüzgârlı. Korunaklı bir yer seç.' : b >= 32 ? 'Sıcak olacak. Sabah veya akşamüstü çık.' : b >= 16 ? 'Piknik ve gezi için güzel bir gün.' : b >= 8 ? 'Yürüyüş için uygun, ceketini al.' : 'Kuru ama soğuk. Kısa gezi ve sıcak bir çay iyi gider.'
-    return { p: (yas ? 40 : 0) + y / 4 + Math.abs(b - 22) + Math.max(0, r - 35) / 3, t, html: `<div class="hsgun">${simge(tur, true, 54)}<div><h3>${buyut(gunAdi(t))} <small>${new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</small></h3><p class="deger">${nf(b)}° <small>gece ${nf(a)}°</small></p><p class="soluk">${ad}, yağış ihtimali %${nf(y)}</p><p>${soz}</p></div></div>` }
+    return { p: (yas ? 40 : 0) + y / 4 + Math.abs(b - 22) + Math.max(0, r - 35) / 3, t, html: `<div class="hsgun">${simge(tur, true, 76)}<div><h3>${buyut(gunAdi(t))} <small>${new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</small></h3><p class="deger">${nf(b)}° <small>gece ${nf(a)}°</small></p><p class="soluk">${ad}, yağış ihtimali %${nf(y)}</p><p>${soz}</p></div></div>` }
   })
   const fark = bak.length > 1 ? bak[0].p - bak[1].p : 0
   $('hsbaslik').textContent = bak.length < 2 || Math.abs(fark) < 4 ? 'Hafta sonu nasıl?' : `Hafta sonu dışarı çıkacaksan ${gunAdi(bak[fark < 0 ? 0 : 1].t)} daha iyi`
@@ -107,7 +107,7 @@ async function karsiCiz(yer, h) {
     const fark = k.daily.temperature_2m_max[1] - h.daily.temperature_2m_max[1], yg = x => x.daily.precipitation_probability_max.slice(0, 7).filter(v => v >= 50).length
     const st = (ad, f) => `<tr><th scope="row">${ad}</th><td>${f(h)}</td><td>${f(k)}</td></tr>`
     $('karsisonuc').innerHTML = `<p class="giriscumle">${Math.abs(fark) < 1 ? 'Yarın iki şehirde sıcaklık hemen hemen aynı.' : `Yarın ${kac(ad)} ${nf(Math.abs(fark))}° daha ${fark > 0 ? 'sıcak' : 'soğuk'}.`}</p><div class="tablo"><table class="karsi"><thead><tr><td></td><th scope="col">${kac(yer.ad)}</th><th scope="col">${kac(ad)}</th></tr></thead><tbody>${[
-      st('Şimdi', x => `${simge(kodla(x.current.weather_code)[0], !!x.current.is_day, 26)} ${nf(x.current.temperature_2m)}°`), st('Hissedilen', x => nf(x.current.apparent_temperature) + '°'), st('Rüzgâr', x => nf(x.current.wind_speed_10m) + ' km/sa'),
+      st('Şimdi', x => `${simge(kodla(x.current.weather_code)[0], !!x.current.is_day, 34)} ${nf(x.current.temperature_2m)}°`), st('Hissedilen', x => nf(x.current.apparent_temperature) + '°'), st('Rüzgâr', x => nf(x.current.wind_speed_10m) + ' km/sa'),
       st('Yarın', x => `${nf(x.daily.temperature_2m_min[1])}° / ${nf(x.daily.temperature_2m_max[1])}°`), st('Yarın yağış ihtimali', x => '%' + nf(x.daily.precipitation_probability_max[1])), st('7 günde yağışlı gün', x => yg(x))].join('')}</tbody></table></div>`
   } catch { if (no === kNo) $('karsisonuc').innerHTML = '<p class="soluk">Karşılaştırma şu an yapılamadı. Birazdan yeniden dene.</p>' }
 }

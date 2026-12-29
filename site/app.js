@@ -40,7 +40,16 @@ $('konum').onclick = () => {
     bitti(''); ac({ ad: y.km < 12 ? y.y[0] : `Konumun (${y.y[0]} yakını)`, enlem: e, boylam: b }, false)
   }, () => bitti('Konum alınamadı. İzin verebilir ya da şehrini yazabilirsin.'), { timeout: 10000, maximumAge: 6e5 })
 }
+const BOLGELER = {
+  karadeniz: 'Artvin,Rize,Trabzon,Giresun,Ordu,Samsun,Sinop,Kastamonu,Bartın,Zonguldak,Karabük,Bolu,Düzce,Çorum,Amasya,Tokat,Gümüşhane,Bayburt', marmara: 'İstanbul,Kocaeli,Sakarya,Yalova,Bursa,Balıkesir,Çanakkale,Tekirdağ,Edirne,Kırklareli,Bilecik',
+  ege: 'İzmir,Manisa,Aydın,Muğla,Denizli,Uşak,Kütahya,Afyonkarahisar', akdeniz: 'Antalya,Isparta,Burdur,Mersin,Adana,Osmaniye,Hatay,Kahramanmaraş',
+  ic: 'Ankara,Konya,Eskişehir,Kayseri,Sivas,Yozgat,Kırşehir,Kırıkkale,Nevşehir,Niğde,Aksaray,Karaman,Çankırı', dogu: 'Erzurum,Erzincan,Kars,Ardahan,Iğdır,Ağrı,Van,Hakkâri,Bitlis,Muş,Bingöl,Tunceli,Elazığ,Malatya', guneydogu: 'Gaziantep,Şanlıurfa,Diyarbakır,Mardin,Batman,Siirt,Şırnak,Adıyaman,Kilis'
+}
+const ilBolge = Object.fromEntries(Object.entries(BOLGELER).flatMap(([b, l]) => l.split(',').map(i => [i, b])))
+// Yerin bölgesi, en yakın il ya da ilçe kaydının ilinden bulunur
+const bolgeBul = y => { const k = yerler.map(p => [p, uzaklik(y.enlem, y.boylam, p[2], p[3])]).sort((a, b) => a[1] - b[1])[0][0]; return ilBolge[k[1] || k[0]] }
 async function ac(y, adres = true) {
+  y = { ...y, bolge: bolgeBul(y) }
   const no = ++istek, { s, km } = enYakin(y)
   if (adres) history.replaceState(null, '', '?' + new URLSearchParams({ sehir: y.ad, enlem: y.enlem.toFixed(3), boylam: y.boylam.toFixed(3) }))
   yaz('yer', y); simdiki = y; kayitCiz()

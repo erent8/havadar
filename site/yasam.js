@@ -1,6 +1,6 @@
 // Ayrıntı kutuları, günlük öneriler ve Türkiye haritası
 import { $, kac, getir, uzaklik } from './ortak.js'
-import { nf, gunAdi, kodla, simge, islak } from './hava.js'
+import { nf, gunAdi, kodla, simgeSvg } from './hava.js'
 
 const saatYaz = s => s.slice(11, 16).replace(':', '.')
 const kutu = (ad, deger, alt, ek = '') => `<div class="kutucuk"><h3>${ad}</h3><p class="deger">${deger}</p>${ek}<p class="soluk">${alt}</p></div>`
@@ -62,14 +62,14 @@ export async function haritaAc(yerler, ac) {
 }
 export function haritaCiz() {
   if (!harita) return
-  const K = $('harita'), W = 760, O = 330, olc = Math.min(1.9, Math.max(1, W / K.clientWidth)), gw = 50 * olc, gh = 34 * olc, kon = []
+  const K = $('harita'), W = 760, O = 330, olc = Math.min(1.9, Math.max(1, W / K.clientWidth)), gw = 62 * olc, gh = 37 * olc, kon = []
   $('haritagun').innerHTML = harita.iller[0].d.time.map((t, i) => `<button type="button" data-i="${i}" aria-pressed="${i === gunNo}">${i ? i === 1 ? 'Yarın' : buyut(gunAdi(t)) : 'Bugün'}</button>`).join('')
   $('haritagun').onclick = e => { const i = e.target.dataset.i; if (i != null) { gunNo = +i; haritaCiz(); $('haritagun').querySelector(`[data-i="${i}"]`).focus() } }
   // Önemli iller önce yerleşir, sığmayan il gösterilmez
   for (const y of harita.iller) { const x = X(y.boylam), v = Y(y.enlem); if (y.d.temperature_2m_max[gunNo] != null && !kon.some(k => Math.abs(k.x - x) < gw && Math.abs(k.v - v) < gh)) kon.push({ ...y, x, v }) }
   K.innerHTML = `<svg viewBox="-4 0 ${W + 8} ${O}" role="group" aria-label="Türkiye haritası, illerin en yüksek sıcaklığı"><path d="${harita.yol}" fill="var(--kara)" stroke="var(--kart)" stroke-width="1.5"/>${kon.map(y => {
     const [tur, ad] = kodla(y.d.weather_code[gunNo]), t = nf(y.d.temperature_2m_max[gunNo])
-    return `<g class="il" tabindex="0" role="button" data-ad="${kac(y.ad)}" aria-label="${kac(y.ad)}: ${ad}, ${t} derece" transform="translate(${y.x} ${y.v}) scale(${olc})"><title>${kac(y.ad)}: ${ad}</title><rect x="-25" y="-16" width="50" height="32" rx="8" fill="transparent"/><g transform="translate(-25 -13)">${simge(tur, true, 25)}</g><text x="1" y="5">${t}°</text></g>`
+    return `<g class="il" tabindex="0" role="button" data-ad="${kac(y.ad)}" aria-label="${kac(y.ad)}: ${ad}, ${t} derece" transform="translate(${y.x} ${y.v}) scale(${olc})"><title>${kac(y.ad)}: ${ad}</title><rect x="-32" y="-18" width="62" height="36" rx="10" fill="transparent"/>${simgeSvg(tur, true, -31, -17, 33)}<text x="3" y="6">${t}°</text></g>`
   }).join('')}</svg>`
   const sec = e => { const ad = e.target.closest('.il')?.dataset.ad, y = harita.iller.find(y => y.ad === ad); if (y) { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); sonAc({ ad: y.ad, enlem: y.enlem, boylam: y.boylam }) } }
   K.onclick = sec; K.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sec(e) } }

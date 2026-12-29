@@ -1,8 +1,8 @@
-# Tahmin Karnesi
+# Havadar
 
 **Canlı site:** https://erent8.github.io/tahmin-karnesi/
 
-![Tahmin Karnesi](site/gorsel/paylasim.jpg)
+![Havadar](site/gorsel/paylasim.jpg)
 
 Şehrini yazınca 7 günlük hava tahminini, mevsimin nasıl geçebileceğini ve bu tahminlere ne kadar güvenebileceğini sade bir dille gösteren site.
 
@@ -16,7 +16,8 @@
 - 48 saatlik hareketli yağış tahmini haritası
 - Şehrin 1981'den bu yana nasıl ısındığı (NASA POWER)
 - Türkiye haritası ve üç büyük modelin aynı fikirde olup olmadığı
-- Havaya göre değişen manzara çizimleri (ChatGPT ile üretildi), telefona kurulabilir
+- Yedi coğrafi bölgeye özel manzaralar ve hava ikonları (ChatGPT ile üretildi), telefona kurulabilir
+- Buzlu cam görünümü; yazı karşıtlığı tüm manzaralarda ölçüldü
 - Önümüzdeki üç ayın görünümü: ECMWF SEAS5 mevsim tahmininin 51 senaryosu, normalle karşılaştırmalı
 - Tahminlerin son bir yılda gerçekte ne kadar tuttuğu
 

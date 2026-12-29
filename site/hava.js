@@ -7,30 +7,25 @@ export const gunAdi = (t, b = 'long') => new Date(t + 'T00:00Z').toLocaleDateStr
 const buyut = s => s[0].toLocaleUpperCase('tr') + s.slice(1)
 
 /* ---------- simgeler ve sözcükler ---------- */
-const bulut = (x = 0, y = 0, s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M14 36h21a8.5 8.5 0 0 0 1.4-16.9A12.5 12.5 0 0 0 12.600 17.600 9.300 9.300 0 0 0 14 36z" fill="var(--bulut)"/>`
-const gunes = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--gunes)"/>`
-const ay = '<path d="M31 9a16 16 0 1 0 9 25A14 14 0 0 1 31 9z" fill="var(--ay)"/>'
-const damla = xs => xs.map(x => `<path d="M${x} 38l-2.5 6" stroke="var(--damla)" stroke-width="3" stroke-linecap="round"/>`).join('')
-const kar = xs => xs.map((x, i) => `<circle cx="${x}" cy="${40 + i % 2 * 4}" r="2.2" fill="var(--damla)"/>`).join('')
-const CIZIM = {
-  acik: g => g ? gunes(24, 24, 12) : ay, parcali: g => (g ? gunes(31, 17, 10) : `<g transform="translate(12 -3) scale(.7)">${ay}</g>`) + bulut(-1, 4, .95),
-  bulutlu: () => bulut(0, 0), sis: () => bulut(0, -6) + '<path d="M10 36h28M14 42h20" stroke="var(--bulut)" stroke-width="3" stroke-linecap="round"/>',
-  yagmur: () => bulut(0, -3) + damla([17, 25, 33]), kar: () => bulut(0, -3) + kar([16, 24, 32]), firtina: () => bulut(0, -3) + '<path d="M26 31l-6 8h5l-2 7 8-10h-5l3-5z" fill="var(--gunes)"/>'
-}
-export const simge = (tur, gunduz = true, boy = 36) => `<svg class="simge" width="${boy}" height="${boy}" viewBox="0 0 48 48" aria-hidden="true">${CIZIM[tur](gunduz)}</svg>`
+// Çizimler gorsel/ikon klasöründe. Gece yalnız açık ve parçalı havada ayrı ikon var
+const IKON = { acik: ['gunes', 'ay'], parcali: ['gunesbulut', 'aybulut'], bulutlu: ['bulut'], sis: ['sis'], yagmur: ['yagmur'], saganak: ['sagan', 'yagmur'], kuvvetli: ['kuvvetli'], kar: ['kar'], karma: ['karma'], firtina: ['firtina'] }
+export const ikonYolu = (tur, gunduz = true) => { const l = IKON[tur]; return `gorsel/ikon/${(!gunduz && l[1]) || l[0]}.webp` }
+export const simge = (tur, gunduz = true, boy = 40) => `<img class="simge" src="${ikonYolu(tur, gunduz)}" width="${boy}" height="${boy}" alt="">`
+// SVG içinde kullanılan biçim
+export const simgeSvg = (tur, gunduz, x, y, boy) => `<image href="${ikonYolu(tur, gunduz)}" x="${x}" y="${y}" width="${boy}" height="${boy}"/>`
 export function kodla(k) {
   if (k <= 1) return ['acik', k ? 'Çoğunlukla açık' : 'Açık']
   if (k === 2) return ['parcali', 'Parçalı bulutlu']
   if (k === 3) return ['bulutlu', 'Bulutlu']
   if (k <= 48) return ['sis', 'Sisli']
   if (k <= 57) return ['yagmur', 'Çisentili']
-  if (k <= 67) return ['yagmur', k === 61 ? 'Hafif yağmurlu' : k === 65 ? 'Kuvvetli yağmurlu' : k >= 66 ? 'Buzlanan yağmur' : 'Yağmurlu']
+  if (k <= 67) return [k === 65 ? 'kuvvetli' : k >= 66 ? 'karma' : 'yagmur', k === 61 ? 'Hafif yağmurlu' : k === 65 ? 'Kuvvetli yağmurlu' : k >= 66 ? 'Buzlanan yağmur' : 'Yağmurlu']
   if (k <= 77) return ['kar', k === 71 ? 'Hafif karlı' : k === 75 ? 'Yoğun karlı' : 'Karlı']
-  if (k <= 82) return ['yagmur', 'Sağanak yağışlı']
+  if (k <= 82) return [k === 82 ? 'kuvvetli' : 'saganak', 'Sağanak yağışlı']
   if (k <= 86) return ['kar', 'Kar sağanağı']
   return ['firtina', 'Gök gürültülü']
 }
-export const islak = t => ['yagmur', 'kar', 'firtina'].includes(t)
+export const islak = t => ['yagmur', 'saganak', 'kuvvetli', 'karma', 'kar', 'firtina'].includes(t)
 
 /* ---------- bugün ve hafta ---------- */
 let hava = null, karne = null, istek = 0, uzun = false
@@ -40,17 +35,22 @@ function yagisSaati(h) {
   const H = h.hourly, b = suAn(h), y = i => H.precipitation[i] >= .2 && H.precipitation_probability[i] >= 50, saat = i => H.time[i].slice(11, 13) + '.00'
   const kar = i => kodla(H.weather_code[i])[0] === 'kar' ? 'Kar' : 'Yağmur'
   if (y(b)) { for (let i = b + 1; i < b + 24; i++) if (!y(i) && !y(i + 1)) return `${kar(b)} ${saat(i)} civarı ara verebilir.`; return `${kar(b)} gün boyu sürebilir.` }
+  const [st, sad] = kodla(h.current.weather_code)
+  if (islak(st)) { // şu an çok hafif yağıyor; saatlik miktar eşiğin altında
+    for (let i = b + 1; i < b + 24; i++) if (y(i)) return `Şu an hava ${sad.toLocaleLowerCase('tr')}. Yağış ${H.time[i].slice(0, 10) === H.time[b].slice(0, 10) ? 'bugün' : 'yarın'} ${saat(i)} civarı artabilir.`
+    return `Şu an hava ${sad.toLocaleLowerCase('tr')}. Yağışın artması beklenmiyor.`
+  }
   for (let i = b + 1; i < b + 24; i++) if (y(i)) return `${kar(i)} ${H.time[i].slice(0, 10) === H.time[b].slice(0, 10) ? 'bugün' : 'yarın'} ${saat(i)} civarı başlayabilir.`
   return 'Önümüzdeki 24 saatte yağış beklenmiyor.'
 }
 function saatlikCiz() {
-  const H = hava.hourly, b = suAn(hava), n = 25, g = 62, W = n * g, l = Array.from({ length: n }, (_, i) => b + i), t = l.map(i => H.temperature_2m[i]), mn = Math.min(...t), mx = Math.max(...t)
-  const y = v => 82 + 40 * (1 - (v - mn) / (mx - mn || 1)), x = i => g * i + g / 2, p = t.map((v, i) => [x(i), y(v)])
+  const H = hava.hourly, b = suAn(hava), n = 25, g = 72, W = n * g, l = Array.from({ length: n }, (_, i) => b + i), t = l.map(i => H.temperature_2m[i]), mn = Math.min(...t), mx = Math.max(...t)
+  const y = v => 104 + 38 * (1 - (v - mn) / (mx - mn || 1)), x = i => g * i + g / 2, p = t.map((v, i) => [x(i), y(v)])
   // Yumuşak eğri: komşu noktalar arasında yatay kontrol noktaları
   const yol = p.map(([a, c], i) => i ? `C${(p[i - 1][0] + a) / 2} ${p[i - 1][1]} ${(p[i - 1][0] + a) / 2} ${c} ${a} ${c}` : `M${a} ${c}`).join('')
-  $('saatler').innerHTML = `<div style="width:${W}px"><svg width="${W}" height="200" aria-hidden="true"><path d="${yol}V150H${x(0)}Z" fill="var(--ecmwf)" opacity=".1"/><path d="${yol}" fill="none" stroke="var(--ecmwf)" stroke-width="2.5" stroke-linecap="round"/>${l.map((k, i) => {
+  $('saatler').innerHTML = `<div style="width:${W}px"><svg width="${W}" height="222" aria-hidden="true"><path d="${yol}V168H${x(0)}Z" fill="var(--ecmwf)" opacity=".1"/><path d="${yol}" fill="none" stroke="var(--ecmwf)" stroke-width="2.5" stroke-linecap="round"/>${l.map((k, i) => {
     const [tur] = kodla(H.weather_code[k]), o = H.precipitation_probability[k], s = H.time[k].slice(11, 13), yeni = s === '00' && i
-    return `<text x="${x(i)}" y="16" text-anchor="middle" class="${i && !yeni ? '' : 'guclu'}">${i ? yeni ? gunAdi(H.time[k].slice(0, 10), 'short') : s : 'Şimdi'}</text><g transform="translate(${x(i) - 15} 24)">${simge(tur, !!H.is_day[k], 30)}</g><text class="isi" x="${x(i)}" y="${p[i][1] - 9}" text-anchor="middle">${nf(t[i])}°</text><rect x="${x(i) - 10}" y="${176 - o * .22}" width="20" height="${o * .22}" rx="3" fill="var(--damla)" opacity=".75"/><text x="${x(i)}" y="195" text-anchor="middle" class="${o >= 50 ? 'guclu' : ''}">%${o}</text>`
+    return `<text x="${x(i)}" y="16" text-anchor="middle" class="${i && !yeni ? '' : 'guclu'}">${i ? yeni ? gunAdi(H.time[k].slice(0, 10), 'short') : s : 'Şimdi'}</text>${simgeSvg(tur, !!H.is_day[k], x(i) - 21, 24, 42)}<text class="isi" x="${x(i)}" y="${p[i][1] - 9}" text-anchor="middle">${nf(t[i])}°</text><rect x="${x(i) - 10}" y="${194 - o * .22}" width="20" height="${o * .22}" rx="3" fill="var(--damla)" opacity=".75"/><text x="${x(i)}" y="215" text-anchor="middle" class="${o >= 50 ? 'guclu' : ''}">%${o}</text>`
   }).join('')}</svg></div>`
   $('saatozet').textContent = l.slice(0, 24).filter((_, i) => i % 3 === 0).map(k => `Saat ${H.time[k].slice(11, 16)}: ${nf(H.temperature_2m[k])} derece, ${kodla(H.weather_code[k])[1]}, yağış ihtimali yüzde ${H.precipitation_probability[k]}.`).join(' ')
 }
@@ -69,18 +69,15 @@ function ozetCumle(d) {
 }
 function haftaCiz() {
   if (!hava) return
-  const d = hava.daily, n = uzun ? 14 : 7, mn = Math.min(...d.temperature_2m_min.slice(0, n)), mx = Math.max(...d.temperature_2m_max.slice(0, n)), o = karne?.ozet.tum
-  const pay = i => { if (!o || !i || i > 7) return null; const v = Object.values(o.model).map(m => m.hata[i - 1]).filter(v => v != null); return v.length ? Math.min(...v) : null }
+  const d = hava.daily, n = uzun ? 14 : 7, o = karne?.ozet.tum
   $('gunler').innerHTML = d.time.slice(0, n).map((t, i) => {
-    const [tur, ad] = kodla(d.weather_code[i]), a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], y = d.precipitation_probability_max[i], p = pay(i)
-    return `<li><b>${i ? i === 1 ? 'Yarın' : buyut(gunAdi(t)) : 'Bugün'}${i > 6 ? `<small> ${+t.slice(8)}</small>` : ''}</b><span class="durum">${simge(tur)}<span>${ad}</span></span>
-      <span class="yagis ${y >= 30 ? '' : 'az'}"><span class="gizli">Yağış ihtimali </span>${y == null ? '' : '%' + y}</span>
-      <span class="aralik"><span class="gizli">En düşük </span><span>${nf(a)}°</span><i aria-hidden="true"><em style="left:${100 * (a - mn) / (mx - mn || 1)}%;right:${100 * (mx - b) / (mx - mn || 1)}%"></em></i><span class="gizli">en yüksek </span><b>${nf(b)}°</b></span>
-      <span class="pay">${p == null ? '' : `<span class="gizli">Yanılma payı </span>±${nf(p, 1)}°`}</span></li>`
+    const [tur, ad] = kodla(d.weather_code[i]), a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], y = d.precipitation_probability_max[i]
+    return `<li><b class="gun">${i ? i === 1 ? 'Yarın' : buyut(gunAdi(t)) : 'Bugün'}<small>${new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</small></b>${simge(tur, true, 52)}<span class="durum">${ad}<small class="${y >= 30 ? 'yagisli' : ''}">${y == null ? '' : y < 10 ? 'Yağış beklenmiyor' : `Yağış ihtimali %${y}`}</small></span>
+      <span class="der"><small>Gündüz</small><b>${nf(b)}°</b></span><span class="der gece"><small>Gece</small>${nf(a)}°</span></li>`
   }).join('')
   $('dahafazla').textContent = uzun ? '7 günü göster' : '14 günü göster'; $('uzunnot').hidden = !uzun
   const isabet = i => nf(Math.max(...Object.values(o.model).map(m => m.isabet[i]).filter(v => v != null)))
-  $('guven').hidden = !o; if (o) $('guven').innerHTML = `<b>Bu tahmine ne kadar güvenebilirsin?</b> Geçen yıl bu bölgede yarının sıcaklığı günlerin %${isabet(0)} kadarında en fazla 2° şaştı. 5 gün sonrasında bu oran %${isabet(4)}.<span class="genis"> Satır sonundaki ± değeri, o güne ait ortalama yanılma payıdır.</span>`
+  $('guven').hidden = !o; if (o) $('guven').innerHTML = `<b>Bu tahmine güvenebilir misin?</b> Geçen yıl burada yarının tahmini 100 günün ${isabet(0)} gününde tuttu. 5 gün sonrasının tahmini ise ${isabet(4)} gününde tuttu. En fazla 2° şaşan tahmini tutmuş saydık.`
 }
 $('dahafazla').onclick = () => { uzun = !uzun; haftaCiz() }
 function uyumCiz(m) {
@@ -91,6 +88,22 @@ function uyumCiz(m) {
 }
 export const havaVer = () => hava
 export function karneGeldi(v) { karne = v; haftaCiz() }
+
+/* ---------- manzara ---------- */
+const BOLGE = { karadeniz: 'Karadeniz', marmara: 'Marmara', ege: 'Ege', akdeniz: 'Akdeniz', ic: 'İç Anadolu', dogu: 'Doğu Anadolu', guneydogu: 'Güneydoğu Anadolu' }
+// Karadeniz'in her hava için ayrı çizimi var. Diğer bölgelerde ışık ve yağış, çizimin üzerine eklenir
+function sahneKur(bolge = 'karadeniz', sahne, gunduz) {
+  const ad = bolge === 'karadeniz' ? sahne : bolge, k = document.documentElement
+  $('manzara').src = `gorsel/${ad}.webp`; k.style.setProperty('--arka', `url(gorsel/arka/${ad}.webp)`)
+  for (const e of [k, $('bugun')]) { e.dataset.sahne = sahne; e.dataset.cizim = bolge === 'karadeniz' ? 'ayri' : 'ortak'; e.dataset.isik = gunduz ? 'gunduz' : 'gece' }
+  $('bolge').textContent = BOLGE[bolge] ?? ''
+}
+// Üstteki üç kısa cevap: şemsiye, kıyafet, rüzgâr
+function kisaCiz(h) {
+  const H = h.hourly, b = suAn(h), al = k => Array.from({ length: 12 }, (_, i) => H[k][b + i]).filter(v => v != null), y = Math.max(...al('precipitation_probability')), t = Math.min(...al('apparent_temperature')), r = Math.max(...al('wind_gusts_10m'))
+  const l = [['Şemsiye', y >= 60 ? 'Al' : y >= 30 ? 'Yanında olsun' : 'Gerekmez'], ['Kıyafet', t < 0 ? 'Çok kalın giyin' : t < 8 ? 'Kalın mont' : t < 14 ? 'Mont' : t < 19 ? 'Ceket' : t < 26 ? 'İnce giyin' : 'Yazlık'], ['Rüzgâr', r >= 60 ? 'Çok kuvvetli' : r >= 40 ? 'Kuvvetli' : r >= 20 ? 'Hafif' : 'Sakin']]
+  $('kisa').innerHTML = l.map(([a, s]) => `<li><span>${a}</span><b>${s}</b></li>`).join('')
+}
 
 /* ---------- mevsim ---------- */
 const AY = i => new Date(Date.UTC(2020, i, 1)).toLocaleDateString('tr-TR', { month: 'long', timeZone: 'UTC' })
@@ -131,7 +144,7 @@ function mevsimCiz(s, bugun) {
 /* ---------- yükleme ---------- */
 export async function havaAc(y) {
   const no = ++istek; hava = karne = null
-  $('bugun').hidden = false; $('hyer').textContent = y.ad; $('simdi').innerHTML = ''; $('hcumle').textContent = 'Hava durumu yükleniyor…'; $('guncel').textContent = ''
+  $('bugun').hidden = false; $('hyer').textContent = y.ad; $('simdi').innerHTML = $('kisa').innerHTML = ''; $('hcumle').textContent = 'Hava durumu yükleniyor…'; $('guncel').textContent = ''
   for (const k of ['saatkart', 'onerikart', 'ayrintikart', 'hafta', 'mevsimkart', 'uyum', 'uyarikart']) $(k).hidden = true
   const konum = { latitude: y.enlem, longitude: y.boylam, timezone: 'Europe/Istanbul', ...(y.yukseklik != null && { elevation: y.yukseklik }) }
   const sor = (kok, ek) => getir(kok + '?' + new URLSearchParams({ ...konum, ...ek }))
@@ -147,9 +160,9 @@ export async function havaAc(y) {
     const h = await sor(kokH, { forecast_days: 14, current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m', hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day,visibility,relative_humidity_2m,wind_gusts_10m,snowfall,soil_temperature_6cm', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max,precipitation_sum,et0_fao_evapotranspiration' })
     if (no !== istek) return
     hava = h; const c = h.current, [tur, ad] = kodla(c.weather_code)
-    const sahne = tur === 'kar' || (c.is_day && c.temperature_2m <= 1 && kodla(h.daily.weather_code[0])[0] === 'kar') ? 'kar' : tur === 'yagmur' || tur === 'firtina' ? 'yagmur' : !c.is_day ? 'gece' : tur === 'bulutlu' || tur === 'sis' ? 'bulutlu' : 'acik'
-    $('bugun').dataset.sahne = sahne; $('manzara').src = `gorsel/${sahne}.webp`
-    $('simdi').innerHTML = `<span class="derece">${nf(c.temperature_2m)}°</span><p>${ad}<br>Hissedilen ${nf(c.apparent_temperature)}°</p>`
+    const sahne = tur === 'kar' || (c.is_day && c.temperature_2m <= 1 && kodla(h.daily.weather_code[0])[0] === 'kar') ? 'kar' : islak(tur) ? 'yagmur' : !c.is_day ? 'gece' : tur === 'bulutlu' || tur === 'sis' ? 'bulutlu' : 'acik'
+    sahneKur(y.bolge, sahne, !!c.is_day); kisaCiz(h)
+    $('simdi').innerHTML = `<span class="derece">${nf(c.temperature_2m)}°</span>${simge(tur, !!c.is_day, 92)}<p><b>${ad}</b>Hissedilen ${nf(c.apparent_temperature)}°</p>`
     $('hcumle').textContent = ozetCumle(h.daily); $('guncel').textContent = `Saat ${c.time.slice(11, 16).replace(':', '.')} verisi`
     for (const k of ['saatkart', 'onerikart', 'hafta']) $(k).hidden = false
     saatlikCiz(); oneriCiz(h); haftaCiz(); uyariCiz(h); haftaSonuCiz(h); bahceCiz(h); dispatchEvent(new CustomEvent('hava', { detail: { h, y } }))
