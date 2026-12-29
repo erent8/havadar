@@ -96,7 +96,7 @@ $('dilim').onclick = e => { const b = e.target.closest('button'); if (b) saatSec
 
 function haberCiz() {
   const y = i => H.precipitation[i] >= .2 && H.precipitation_probability[i] >= 50, ne = i => kodla(H.weather_code[i])[0] === 'kar' ? 'Kar' : 'Yağmur', s = i => sa(H.time[i]), gun = i => H.time[i].slice(0, 10) === H.time[b0].slice(0, 10) ? '' : 'yarın '
-  let a; if (y(b0)) { const i = saatler().slice(1).find(i => !y(i) && !y(i + 1)); a = i ? `${ne(b0)} ${gun(i)}${s(i)} civarı ara veriyor` : `${ne(b0)} gün boyu sürüyor` } else { const i = saatler().slice(1).find(y); a = i ? `${ne(i)} ${gun(i)}${s(i)} civarı başlıyor` : '24 saat boyunca yağış görünmüyor' }
+  let a; if (y(b0)) { const i = saatler().slice(1).find(i => !y(i) && !y(i + 1)); a = i ? `${ne(b0)} ${gun(i)}${s(i)} civarı ara veriyor` : `${ne(b0)} gün boyu sürüyor` } else { const i = saatler().slice(1).find(y); const su = !['acik', 'parcali', 'bulutlu', 'sis'].includes(kodla(C.weather_code)[0]); a = i ? su ? `Hafif yağış var, ${gun(i)}${s(i)} civarı artıyor` : `${ne(i)} ${gun(i)}${s(i)} civarı başlıyor` : su ? 'Hafif yağış kısa sürüyor' : '24 saat boyunca yağış görünmüyor' }
   const f = D.temperature_2m_max[g0] - D.temperature_2m_max[g0 - 1]; $('haber').textContent = `${a}. ${Math.abs(f) < 1.5 ? 'Sıcaklık dünkü gibi.' : `Bugün dünden ${nf(Math.abs(f))}° daha ${f > 0 ? 'sıcak' : 'soğuk'}.`}`
 }
 
