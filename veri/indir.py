@@ -4,6 +4,7 @@
 Tahmin: Open-Meteo Previous Runs API (1-7 gün önce yapılmış tahminler)
 Yarıda kesilirse yeniden çalıştırın; inen dosyalar tekrar indirilmez.
 """
+import http.client
 import json, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
@@ -26,7 +27,7 @@ def getir(url, sure=60):
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504): raise
             time.sleep(20 if e.code == 429 else min(60, 5 * (deneme + 1)))
-        except OSError:
+        except (OSError, http.client.HTTPException):   # yarıda kesilen indirme de yeniden denenir
             time.sleep(min(60, 5 * (deneme + 1)))
     raise RuntimeError("indirilemedi: " + url[:120])
 

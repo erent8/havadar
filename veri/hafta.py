@@ -23,7 +23,7 @@ def main():
     tahmin = json.loads(getir("https://previous-runs-api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(
         dict(latitude=",".join(str(s["enlem"]) for s in ist), longitude=",".join(str(s["boylam"]) for s in ist), elevation=",".join(str(s["yukseklik"]) for s in ist),
              hourly="temperature_2m_previous_day1,precipitation_previous_day1", models=",".join(H.KISA), past_days=8, forecast_days=1, timezone="Europe/Istanbul"))))
-    cikti = {}
+    cikti, soz = {}, {}
     for s, t in zip(ist, tahmin):
         kod = s["kod"]; yol = klasor / f"{kod}.csv"; yol.write_text("\n".join([csv[0]] + [x for x in csv[1:] if x.startswith(kod + ",")]), encoding="utf-8")
         saatlik, yagis = H.olcum_oku(yol)
@@ -39,8 +39,11 @@ def main():
             ty, oy = bool(p.loc[g, "sum"] >= 1), bool(yagis[g])
             l.append({"g": str(g.date()), "tb": round(float(isi[g]), 1), "ty": ty, "ob": float(olc[g]), "oy": oy, "tuttu": bool(abs(isi[g] - olc[g]) <= 2 and ty == oy)})
         if len(l) >= 4: cikti[kod] = l
+        # Bugünün sözü: bugün için dün yapılan tahmin. Gece aynı kuralla ölçümle karşılaştırılır.
+        b1 = pd.Timestamp(bugun); gun = h.loc[(h.index.normalize() == b1) & (h.index.hour >= 9) & (h.index.hour <= 18), f"temperature_2m_previous_day1_{model}"]
+        if gun.count() == 10 and b1 in p.index and p.loc[b1, "count"] == 9: soz[kod] = {"tb": round(float(gun.max()), 1), "ty": bool(p.loc[b1, "sum"] >= 1)}
     assert len(cikti) >= 25, f"yalnız {len(cikti)} istasyon var"
-    (VERI / "hafta.json").write_text(json.dumps({"bugun": str(bugun), "istasyon": cikti}, separators=(",", ":")), encoding="utf-8")
+    (VERI / "hafta.json").write_text(json.dumps({"bugun": str(bugun), "soz": soz, "istasyon": cikti}, separators=(",", ":")), encoding="utf-8")
     print(bugun, len(cikti), "istasyon, tutan gün oranı %", round(100 * sum(x["tuttu"] for l in cikti.values() for x in l) / sum(map(len, cikti.values()))))
 
 if __name__ == "__main__": main()

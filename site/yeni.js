@@ -2,6 +2,7 @@
 import { $, kac, getir, uzaklik, oku, yaz } from './ortak.js'
 import { simge, oneriler, uyari, guven, belirsizAralik, ay, ayAdi, ayDogusBatis, ayCiz, gecePuani, batisPuani } from './sahne.js'
 import { izgara, boya, deger, akis as ruzgarAkisi, depremler, maske, varis, KOSE } from './katman.js'
+import { karneAl, neden, grafik } from './soz.js'
 
 /* ---------- küçük yardımcılar ---------- */
 const nf = (x, n = 0) => (Object.is(Math.round(x), -0) && !n ? 0 : x).toLocaleString('tr-TR', { minimumFractionDigits: n, maximumFractionDigits: n })
@@ -322,7 +323,7 @@ async function gecmis(no) {
 }
 
 /* ---------- akış: yukarı kaydırınca sahne, yana kaydırınca şehir değişir ---------- */
-const akis = $('s-bugun'), SAHNE = { yagis: 'En yakın yağış', oneri: 'Günlük öneriler', olcum: 'Saat saat ölçümler', gecmis: 'Geçmişte bugün', gece: 'Bu gece gökyüzü', gunler: '14 gün', turkiye: 'Türkiye şu an' }
+const akis = $('s-bugun'), SAHNE = { karne: 'Dün ne dedik, ne oldu', yagis: 'En yakın yağış', oneri: 'Günlük öneriler', olcum: 'Saat saat ölçümler', gecmis: 'Geçmişte bugün', gece: 'Bu gece gökyüzü', gunler: '14 gün', turkiye: 'Türkiye şu an' }
 let gozcu = null, gokKare = 0, cubukta = false, bilZ = 0
 const bildir = (t, s = 3200) => { clearTimeout(bilZ); $('durum').textContent = t; if (s) bilZ = setTimeout(() => { $('durum').textContent = '' }, s) }
 const duzen = () => { const k = oku('sahneler', []).filter(x => SAHNE[x.s]), v = Object.keys(SAHNE).filter(s => !k.some(x => x.s === s)).map(s => ({ s, a: true })); return [...k, ...v] }
@@ -337,7 +338,7 @@ function sahneGec(s) { // yanındaki sahnenin verisi önceden hazırlanır
   if (!H) return; const l = [...akis.querySelectorAll('.sahne[data-s]')].filter(e => !e.hidden), i = l.findIndex(e => e.dataset.s === s); for (const e of [l[i], l[i + 1]]) if (e) hazirla(e.dataset.s)
 }
 let hazir = {}
-function hazirla(s) { if (hazir[s] === istek) return; hazir[s] = istek; if (s === 'yagis') miniCiz(istek); if (s === 'gecmis') gecmis(istek); if (s === 'turkiye') turkiyeCiz(istek) }
+function hazirla(s) { if (hazir[s] === istek) return; hazir[s] = istek; if (s === 'karne') karneCiz(istek); if (s === 'yagis') miniCiz(istek); if (s === 'gecmis') gecmis(istek); if (s === 'turkiye') turkiyeCiz(istek) }
 // Gece sahnesinde gökyüzü bu gecenin saatine kadar akar, çıkınca geri döner
 let gokF = 0
 function gokAkit() { cancelAnimationFrame(gokKare); const g = S.alt.reduce((e, a, k) => a < S.alt[e] ? k : e, 0), son = sahnede === 'gece' ? g : (kon % 24 + 24) % 24, bas = sahnede === 'gece' ? (kon % 24 + 24) % 24 : gokF, t0 = performance.now(); (function k(z) { const o = yavas ? 1 : kis((z - t0) / 1100, 0, 1); gokF = bas + (son - bas) * yumusak(o); gokBoya(kis(gokF, 0, 23.99)); if (o < 1) gokKare = requestAnimationFrame(k) })(t0) }
@@ -351,6 +352,19 @@ function guvenCiz(m) {
   if (!m) return; S.guv = guven(m.hourly, saatler().map(i => H.time[i])); halkaRenk(); const a = belirsizAralik(S.guv), s = k => sa(H.time[b0 + k]); metin($('guven'), a ? `${a[0] ? s(a[0]) : 'Şimdi'}–${s(Math.min(a[1], 24))} arası belirsiz` : 'Modeller 24 saat için hemfikir'); belir($('guven'), 4)
   $('guven').onclick = () => { const h = m.hourly, i = saatler().map(i => h.time.indexOf(H.time[i])); kagitAc(`<h2>Tahmine ne kadar güvenilir</h2><p class="buyuk">${a ? `${a[0] ? s(a[0]) : 'Şimdi'} ile ${s(Math.min(a[1], 24))} arasında hava modelleri birbirinden ayrılıyor.` : 'Üç hava modeli önümüzdeki 24 saat için birbirine yakın.'}</p><ul class="model">${[['ecmwf_ifs025', 'Avrupa modeli'], ['icon_seamless', 'Almanya modeli'], ['gfs_seamless', 'ABD modeli']].map(([k, ad]) => { const t = i.map(j => h[`temperature_2m_${k}`]?.[j]).filter(v => v != null), y = i.reduce((p, j) => p + (h[`precipitation_${k}`]?.[j] ?? 0), 0); return t.length ? `<li><span>${ad}</span><b>${nf(Math.min(...t))}° / ${nf(Math.max(...t))}°</b><b>${nf(y, 1)} mm</b></li>` : '' }).join('')}</ul><p><small>Halkanın solduğu saatlerde modeller sıcaklıkta ya da yağışta ayrışıyor. O saatlerde tahmin daha kolay değişir.</small></p>`) }
 }
+const TIK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>', CARPI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'
+async function karneCiz(no) {
+  const e = sahneEl('karne'); let k = null, hata = false; for (const i of ['kiyas', 'kgrafik']) $(i).innerHTML = ''; $('kneden').textContent = ''; $('ksoz').hidden = $('knasil').hidden = true; e.dataset.sonuc = ''; $('kgun').textContent = 'Dün ne dedik, ne oldu?'; $('kbas').textContent = 'Ölçümlere bakılıyor…'
+  try { k = await karneAl(yer.enlem, yer.boylam) } catch { hata = true } if (no !== istek) return
+  if (!k) { $('kbas').textContent = hata ? 'Ölçümler şu an alınamadı' : 'Yakında güncel ölçüm yok'; $('kneden').textContent = hata ? '' : 'Bu sahne havalimanlarında ölçülen havayla çalışır.'; if (hata) hazir.karne = 0; return }
+  const dun = new Date(Date.parse(trYaz(Date.now()).slice(0, 10)) - 864e5).toISOString().slice(0, 10), tut = k.l.filter(x => x.tuttu).length
+  const sec = i => { const x = k.l[i], g = x.g === dun ? 'Dün' : buyut(new Date(x.g).toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'UTC' })); e.dataset.sonuc = x.tuttu ? 'tut' : 'tutma'; $('kgun').textContent = `${g} ne dedik, ne oldu?`; $('kbas').innerHTML = `<span class="damga">${x.tuttu ? TIK : CARPI}</span>${x.tuttu ? 'Tuttu' : 'Tutmadı'}`
+    $('kiyas').innerHTML = [['Dedik', x.tb, x.ty ? 'Yağışlı' : 'Yağışsız'], ['Oldu', x.ob, x.oy ? 'Yağdı' : 'Yağmadı']].map(([a, t, y]) => `<div><small>${a}</small><strong>${nf(t)}°</strong><span>${y}</span></div>`).join(''); $('kneden').textContent = neden(x); $('kgrafik').innerHTML = grafik(k.l, i) + `<p><span><i></i>Dedik</span><span><i class="dolu"></i>Oldu</span><b>${k.l.length} günde ${tut} kez tuttu</b></p>`; if (sahnede === 'karne') { belir($('kbas'), 8); belir($('kiyas'), 14, 60) } }
+  const bas = b => { const g = b.target.closest('[data-i]'); if (g && (b.type === 'click' || b.key === 'Enter' || b.key === ' ')) { b.preventDefault(); sec(+g.dataset.i); if (b.type !== 'click') $('kgrafik').querySelector('.sec').focus() } }; $('kgrafik').onclick = $('kgrafik').onkeydown = bas; sec(k.l.length - 1)
+  if (k.soz && k.bugun === trYaz(Date.now()).slice(0, 10)) { $('ksoz').hidden = false; $('ksoz').innerHTML = `<small>Bugünün sözü</small><b>En yüksek ${nf(k.soz.tb)}°, ${k.soz.ty ? 'yağışlı' : 'yağışsız'}</b><span>Gece ölçümle karşılaştırılacak</span>` }
+  $('knasil').hidden = false; $('knasil').onclick = $('ksoz').onclick = () => kagitAc(`<h2>Nasıl ölçülüyor?</h2><p class="buyuk">Bir gün önce yapılan tahmin, ${kac(k.ad)} Havalimanı'nda ölçülen havayla karşılaştırılır.</p><p>Sıcaklık en çok 2° şaşarsa ve yağış doğru bilinirse “tuttu” sayılır. İkisinden biri kaçarsa “tutmadı” yazar.</p>${k.yil != null ? `<p>Son bir yılda burada bir gün önceki tahminler günlerin yüzde ${nf(k.yil)}'${ek(k.yil)} tuttu.</p>` : ''}<p><small>Saat 09.00 ile 18.00 arasına bakılır. Ölçüm noktası ${nf(k.km)} km uzakta, oradaki hava ${kac(yer.ad)} havasından farklı olabilir. Tahmin, bu noktada geçen yıl en çok tutan hava modelinindir, bu yüzden ana ekrandaki sayılardan biraz farklı olabilir. Karşılaştırma her gece kendiliğinden yapılır.</small></p>`)
+}
+const ek = n => { n = Math.round(n); return n === 100 ? 'ünde' : n % 10 ? ['', 'inde', 'sinde', 'ünde', 'ünde', 'inde', 'sında', 'sinde', 'inde', 'unda'][n % 10] : ['', 'unda', 'sinde', 'unda', 'ında', 'sinde', 'ında', 'inde', 'inde', 'ında'][n / 10] ?? 'ında' }
 function geceCiz() {
   const gk = S.alt.reduce((e, a, k) => a < S.alt[e] ? k : e, 0), m = ms(H.time[b0 + gk]), a = ay(m, yer.enlem, yer.boylam), db = ayDogusBatis(Date.now(), yer.enlem, yer.boylam), z = t => t ? `${trYaz(t).slice(0, 10) === H.time[b0].slice(0, 10) ? 'bugün' : 'yarın'} ${sa(trYaz(t))}` : '–', p = gecePuani(S.bulut, S.alt, a.yuk > 0 ? a.isik : 0)
   const bg = [g0, g0 + 1].find(g => ms(D.sunset[g]) > Date.now()), j = H.time.indexOf(D.sunset[bg].slice(0, 13) + ':00'), bp = batisPuani(H.cloud_cover_low[j], H.cloud_cover_mid[j], H.cloud_cover_high[j], H.precipitation[j])
