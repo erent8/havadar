@@ -24,7 +24,7 @@ export function oneriler(H, D, b0, g0) {
   const camasir = { k: 'camasir', ad: 'Çamaşır', soz: cam ? `${buyut(gun(cam.a))} ${sa(H.time[cam.a])} asılırsa yaklaşık ${Math.max(2, cam.s)} saatte kurur` : 'Dışarıda zor kurur, içeride asmak daha iyi' }
   // Dışarı çıkma: gündüz saatlerinde en az ıslatan ve en ılıman üç saat
   const ceza = i => Math.abs(H.apparent_temperature[i] - 20) + H.precipitation_probability[i] / 7 + Math.min(20, H.precipitation[i] * 12) + Math.max(0, H.wind_gusts_10m[i] - 30) / 3; let e = null
-  for (let k = 0; k < 24; k++) { const a = b0 + k; if (st(a) < 8 || st(a) > 18) continue; const c = ceza(a) + ceza(a + 1) + ceza(a + 2); if (!e || c < e.c) e = { a, c } }
+  for (let k = 0; k < 24; k++) { const a = b0 + k; if (st(a) < 8 || st(a) > 18 || !H.is_day[a] || !H.is_day[a + 2]) continue; const c = ceza(a) + ceza(a + 1) + ceza(a + 2); if (!e || c < e.c) e = { a, c } }
   const isl = [0, 1, 2].some(j => yag(e.a + j)), disari = { k: 'disari', ad: 'Dışarı çıkmak için', soz: isl ? `Kuru saat görünmüyor, en hafifi ${gun(e.a)} ${sa(H.time[e.a])}` : `En rahat saat ${gun(e.a)} ${sa(H.time[e.a])}–${sa(H.time[e.a + 3])}` }
   // Araba: önümüzdeki üç günde yağış var mı
   const islak = [1, 2, 3].find(k => D.precipitation_sum[g0 + k] >= 1 && D.precipitation_probability_max[g0 + k] >= 40), bugun = Array.from({ length: 24 - st(b0) }, (_, k) => b0 + k).some(yag), ad = k => k === 1 ? 'yarın' : new Date(D.time[g0 + k] + 'T00:00Z').toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'UTC' })
