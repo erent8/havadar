@@ -24,16 +24,17 @@
   <section class="sahne" data-s="gece" aria-label="Bu gece gökyüzü"><div class="ic"><small class="ustyazi">Bu gece gökyüzü</small><div class="aybuyuk" id="aybuyuk"></div><h2 id="ayad"></h2><p class="ince" id="aysoz"></p><div class="ikili" id="gecekutu"></div></div></section>
   <section class="sahne" data-s="gunler" aria-label="14 gün"><div class="ic"><div class="bas"><h2>14 gün</h2><small id="gunozet"></small></div><div class="ygrafik" id="ygrafik"></div><ul class="gunler" id="gunler"></ul><button type="button" class="dugme acik" id="gundaha">Sonraki 7 gün</button></div></section>
   <section class="sahne" data-s="turkiye" aria-label="Türkiye şu an"><div class="ic"><small class="ustyazi">Türkiye şu an</small><h2 id="trbas">81 ile bakılıyor…</h2><div class="uclar" id="uclar"></div><button type="button" class="dugme" id="tumsira">Sıralamanın tamamı</button></div></section>
-  <section class="sahne son"><div class="ic"><button type="button" class="dugme acik" id="duzenle">Sahneleri düzenle</button><p class="kaynak">Tahmin: Open-Meteo. Uydu: EUMETSAT. Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Resmî uyarılar için <a href="https://www.mgm.gov.tr/">MGM</a>.</p></div></section>
+  <section class="sahne son"><div class="ic"><button type="button" class="dugme acik" id="duzenle">Sahneleri düzenle</button><p class="kaynak">Tahmin: Open-Meteo. Uydu: EUMETSAT. Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Deprem: <a href="https://www.seismicportal.eu/">EMSC</a>. Resmî uyarılar için <a href="https://www.mgm.gov.tr/">MGM</a>.</p></div></section>
 </main>
 <div class="noktalar" id="noktalar" aria-hidden="true"></div>
 
 <main id="s-radar" hidden>
-  <div id="harita"></div>
-  <div class="turler" id="turler" role="group" aria-label="Harita türü"><button type="button" data-t="radar" aria-pressed="true">Radar</button><button type="button" data-t="uydu" aria-pressed="false">Uydu</button><button type="button" data-t="yildirim" aria-pressed="false">Yıldırım</button></div>
+  <div id="harita"></div><canvas id="ruzgart" hidden aria-hidden="true"></canvas>
+  <div class="turler" id="turler" role="group" aria-label="Harita türü"><button type="button" data-t="radar" aria-pressed="true">Radar</button><button type="button" data-t="uydu" aria-pressed="false">Uydu</button><button type="button" data-t="film" aria-pressed="false">24 saat</button><button type="button" data-t="ruzgar" aria-pressed="false">Rüzgâr</button><button type="button" data-t="sicak" aria-pressed="false">Sıcaklık</button><button type="button" data-t="kar" aria-pressed="false">Kar</button><button type="button" data-t="yildirim" aria-pressed="false">Yıldırım</button><button type="button" data-t="deprem" aria-pressed="false">Deprem</button></div>
   <button type="button" class="yuvar konumla" id="konumla" aria-label="Şehre dön"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <div class="zaman"><button type="button" class="yuvar" id="oynat" aria-label="Oynat"></button><div><p><b id="zyazi">…</b><small id="zalt"></small></p><input type="range" id="zcubuk" min="0" max="6" value="6" step="1" aria-label="Zaman"></div></div>
   <div class="olcek" id="olcek"></div>
+  <div class="noktakart" id="noktakart" role="status" hidden></div>
 </main>
 
 <main id="s-kesfet" hidden>
