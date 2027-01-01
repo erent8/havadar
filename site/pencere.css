@@ -63,4 +63,4 @@ dialog input,dialog textarea{display:block;width:100%;min-height:50px;border:1px
 /* geniş ekranda çay pervazın solunda, çerçeveler sağında */
 @media (min-width:600px){#esya{width:calc(100% - max(36px,18%))}#esya{aspect-ratio:auto;height:60%}#cay{left:0;width:76px}#bilgi{left:auto;right:0;width:330px;justify-content:flex-end;gap:6px}#bilgi button{max-width:106px}#kagit{left:92px}#not{left:auto;right:0;width:330px;bottom:128px}#not[data-b='']{left:0;right:auto;bottom:112px}}@media (min-width:900px) and (min-height:600px){#cay{width:88px}#bilgi{width:360px}#bilgi button{max-width:114px}}
 /* alçak ekranda açılan bilgi, altındaki yazıyla üst üste binmez */
-@media (max-height:700px){#oda:has(#not.ac) :is(#bas,#ayr){visibility:hidden}}@media (max-height:450px){#noktalar{display:none}}
+@media (max-height:700px){#oda:has(#not.ac) :is(#der,#bas,#ayr){visibility:hidden}}@media (max-height:450px){#noktalar{display:none}}
