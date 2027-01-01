@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Penceremden: herkes okur; adsız cihaz 10 dakikada bir yazar; değiştirme ve silme yalnız Firebase panelinden
+    match /paylasim/{id} {
+      function kova(n) { return request.auth.uid + '_' + string(int(request.time.toMillis() / 600000) + n); }
+      allow read: if true;
+      allow create: if request.auth != null
+        && id in [kova(-1), kova(0), kova(1)]
+        && request.resource.data.keys().hasOnly(['t', 'm', 'y', 'e', 'b', 'z'])
+        && request.resource.data.keys().hasAll(['t', 'm', 'y', 'e', 'b', 'z'])
+        && request.resource.data.t in ['acik', 'kapali', 'yagmur', 'kuvvetli', 'kar', 'tuttu', 'sis', 'firtina']
+        && request.resource.data.m is string && request.resource.data.m.size() <= 80
+        && !request.resource.data.m.lower().matches('.*(https?:|www[.]|[.]com|[.]net|[.]org|@).*')
+        && request.resource.data.y is string && request.resource.data.y.size() <= 40
+        && request.resource.data.e is number && request.resource.data.e > 35 && request.resource.data.e < 43
+        && request.resource.data.b is number && request.resource.data.b > 25 && request.resource.data.b < 46
+        && request.resource.data.z == request.time;
+    }
+    // Forum: konu 10 dakikada bir, cevap dakikada bir. Konunun yalnız cevap sayısı ve son hareketi, gerçek bir cevapla birlikte değişebilir
+    function metin(s, n) { return s is string && s.size() <= n && !s.lower().matches('(?s).*(https?:|www[.]|[.]com|[.]net|[.]org|@).*'); }
+    function sira(dk, n) { return request.auth.uid + '_' + string(int(request.time.toMillis() / (dk * 60000)) + n); }
+    match /konu/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && id in [sira(10, -1), sira(10, 0), sira(10, 1)]
+        && request.resource.data.keys().hasOnly(['k', 'b', 'm', 'a', 'y', 'n', 'z', 'son']) && request.resource.data.keys().hasAll(['k', 'b', 'm', 'a', 'y', 'n', 'z', 'son'])
+        && request.resource.data.k in ['hava', 'sehir', 'soru', 'oneri']
+        && metin(request.resource.data.b, 80) && request.resource.data.b.size() >= 4 && metin(request.resource.data.m, 600) && metin(request.resource.data.a, 16) && metin(request.resource.data.y, 40)
+        && request.resource.data.n == 0 && request.resource.data.z == request.time && request.resource.data.son == request.time;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n', 'son'])
+        && request.resource.data.n == resource.data.n + 1 && request.resource.data.son == request.time
+        && (yeniCevap(id, sira(1, -1)) || yeniCevap(id, sira(1, 0)) || yeniCevap(id, sira(1, 1)));
+      function yeniCevap(k, c) { return !exists(/databases/$(db)/documents/konu/$(k)/cevap/$(c)) && existsAfter(/databases/$(db)/documents/konu/$(k)/cevap/$(c)); }
+      match /cevap/{c} {
+        allow read: if true;
+        allow create: if request.auth != null && c in [sira(1, -1), sira(1, 0), sira(1, 1)] && exists(/databases/$(db)/documents/konu/$(id))
+          && request.resource.data.keys().hasOnly(['m', 'a', 'y', 'z']) && request.resource.data.keys().hasAll(['m', 'a', 'y', 'z'])
+          && metin(request.resource.data.m, 400) && request.resource.data.m.size() > 0 && metin(request.resource.data.a, 16) && metin(request.resource.data.y, 40) && request.resource.data.z == request.time;
+      }
+    }
+    // Canlı sohbet: adsız cihaz 10 saniyede bir yazar, yalnız kendi mesajını siler; değiştirme yok
+    match /sohbet/{id} {
+      function kova10(n) { return request.auth.uid + '_' + string(int(request.time.toMillis() / 10000) + n); }
+      // Tarayıcıdaki süzgeci (suzgec.js) atlatanlar için kısa ikinci engel
+      function agir(s) { return s.lower().matches('(?s).*(orospu|orosbu|siktir git|hassiktir|sikey[ıi]m|sikerim|siktiğim|amına ko|amcık|yarrak|yarrağ|taşşak|götveren|pezevenk|şerefsiz|kahpe|sürtük|fahişe|gavat|porno|eskort|casino|05[0-9]{9}).*'); }
+      function sikayetim(k) { return /databases/$(db)/documents/sikayet/$(request.auth.uid + '_' + k); }
+      allow list: if request.query.limit <= 60;
+      // Mesajda yalnız şikâyet sayısı, gerçek ve yeni bir şikâyetle birlikte bir artabilir; 3 olunca site mesajı göstermez
+      allow update: if request.auth != null && !id.matches(request.auth.uid + '_.*')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1
+        && !exists(sikayetim(id)) && existsAfter(sikayetim(id));
+      allow create: if request.auth != null && id in [kova10(-1), kova10(0), kova10(1)]
+        && request.resource.data.keys().hasOnly(['a', 'y', 't', 'm', 'd', 'n', 'z']) && request.resource.data.keys().hasAll(['a', 'y', 't', 'm', 'd', 'n', 'z'])
+        && request.resource.data.n == 0 && !agir(request.resource.data.m) && !agir(request.resource.data.a) && !agir(request.resource.data.y)
+        && metin(request.resource.data.a, 16) && metin(request.resource.data.y, 40) && request.resource.data.y.size() > 0 && metin(request.resource.data.m, 240) && request.resource.data.m.size() > 0
+        && request.resource.data.t in ['gunes', 'ay', 'gunesbulut', 'aybulut', 'bulut', 'yagmur', 'kuvvetli', 'kar', 'karma', 'sis', 'firtina']
+        && request.resource.data.d is int && request.resource.data.d > -60 && request.resource.data.d < 100
+        && request.resource.data.z == request.time;
+      allow delete: if request.auth != null && id.matches(request.auth.uid + '_.*');
+    }
+    match /sikayet/{id} {
+      allow create: if request.auth != null && id.matches(request.auth.uid + '_.*')
+        && request.resource.data.keys().hasOnly(['p', 'z'])
+        && request.resource.data.p is string && request.resource.data.p.size() <= 80
+        && request.resource.data.z == request.time;
+    }
+  }
+}

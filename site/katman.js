@@ -5,6 +5,18 @@ const B0 = 24, E0 = 34, NB = 24, NE = 11 // 1 derecelik ızgara: 24-47 doğu, 34
 const my = e => Math.asinh(Math.tan(e * R)), enl = y => Math.atan(Math.sinh(y)) / R
 export const KOSE = [[B0, E0 + NE - 1], [B0 + NB - 1, E0 + NE - 1], [B0 + NB - 1, E0], [B0, E0]]
 
+/* ---------- harita zemini: Radar'da koyu, Canlı'da gündüz açık. sade: şehir adlarını işaretler yazar ---------- */
+let stilH = null
+export async function haritaStil(gunduz = false, sade = false) {
+  const stil = structuredClone(await (stilH ??= getir('https://tiles.openfreemap.org/styles/dark').catch(e => { stilH = null; throw e }))), R = gunduz ? { z: '#f3efe3', su: '#a8d3e8', il: '#cdc3aa', ulke: '#8f8468', yol: '#ddd0b0', y: '#33443d', h: '#fffdf6', d: '#3f748e' } : { z: '#33406b', su: '#222c56', il: '#5a6896', ulke: '#aab6dc', yol: '#56649a', y: '#fff', h: '#222c56', d: '#9fb4e0' }
+  for (const l of stil.layers) {
+    if (l.layout?.['text-field'] && (l.id.startsWith('place') || sade && l.id === 'water_name')) { l.layout['text-field'] = ['coalesce', ['get', 'name:tr'], ['get', 'name:latin'], ['get', 'name']]; l.paint = { ...l.paint, 'text-color': l.id === 'water_name' ? R.d : R.y, 'text-halo-color': l.id === 'water_name' ? R.su : R.h, 'text-halo-width': 1.6 } }
+    if (l.type === 'background') l.paint = { 'background-color': R.z }; if (l.id === 'water') l.paint = { 'fill-color': R.su }; if (l.id === 'waterway') l.paint = { 'line-color': R.su }; if (l.id.startsWith('boundary')) l.paint = { ...l.paint, 'line-color': l.id === 'boundary_state' ? R.il : R.ulke }
+    if (/^(highway|road)/.test(l.id) && l.type === 'line') { l.paint = { ...l.paint, 'line-color': R.yol }; l.minzoom = Math.max(l.minzoom ?? 0, 7) }
+    if (/^(landcover|landuse|building|railway|aeroway|ne2|highway_(path|minor)|highway_name)/.test(l.id) || sade && /^place_(city|state|country)|^road_(oneway|area)/.test(l.id)) l.layout = { ...l.layout, visibility: 'none' }
+    const uz = sade && { place_town: 8, place_village: 9.5, place_suburb: 10.5, place_other: 11 }[l.id]; if (uz) { l.minzoom = uz; l.layout['text-size'] = 13 }
+  } return stil
+}
 let iz = null
 export async function izgara(iller) { // 24 saatlik tahmin, yarım saat saklanır; sonda 81 ilin kendi değerleri
   if (iz && Date.now() - iz.an < 18e5) return iz; const P = []; for (let a = 0; a < NE; a++) for (let b = 0; b < NB; b++) P.push([E0 + a, B0 + b]); const n = P.length; for (const y of iller) P.push([y[2], y[3]])

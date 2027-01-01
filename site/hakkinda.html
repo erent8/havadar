@@ -1,34 +1,60 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Havadar nasıl yapıldı?</title>
-<meta name="description" content="Havadar'ın fikri, verileri, yöntemi ve yapım süreci.">
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#141b3c">
+<title>Hava tahmini ne kadar tutuyor? · Havadar</title><meta name="description" content="Türkiye’deki 51 havalimanının bir yıllık ölçümü, üç büyük hava modelinin tahminleriyle karşılaştırıldı. Beş bulgu, yöntem ve sınırları.">
+<meta property="og:title" content="Hava tahmini ne kadar tutuyor?"><meta property="og:description" content="51 havalimanı, üç hava modeli, bir yıl: beş bulgu."><meta property="og:image" content="https://erent8.github.io/havadar/gorsel/paylasim.jpg"><meta property="og:url" content="https://erent8.github.io/havadar/hakkinda.html"><meta property="og:type" content="article"><meta property="og:locale" content="tr_TR"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="gorsel/simge-64.png">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="cam.css">
-<script>try{const t=localStorage.getItem('tema');if(t)document.documentElement.dataset.theme=t;if(localStorage.getItem('buyukyazi')==='true')document.documentElement.dataset.yazi='buyuk'}catch{}</script>
-<style>:root{--arka:url(gorsel/arka/acik.webp)}main.kap{max-width:800px}.kart p,.kart li{max-width:66ch}.kart p+p{margin-top:12px}.kart h1{font-size:34px;line-height:1.2;margin-bottom:10px}.kart h2{margin-bottom:12px}.kart ol,.kart ul{padding-left:24px;margin:10px 0}.kart li{margin:8px 0}.sayilar{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 0}.sayilar div{background:var(--cam2);border:1px solid var(--kenar);border-radius:18px;padding:16px 18px}.sayilar dt{font-size:16px;color:var(--soluk)}.sayilar dd{margin:0;font-size:32px;font-weight:750;line-height:1.15}@media(max-width:560px){.sayilar{grid-template-columns:1fr}.sayilar div{display:flex;justify-content:space-between;align-items:center}}</style>
-</head>
-<body>
-<div id="arka" aria-hidden="true"></div>
-<header class="ust kap"><a class="marka" href="./"><img src="gorsel/simge-64.png" alt="" width="44" height="44">Havadar</a><a class="sade" href="./" style="text-decoration:none">Hava durumuna dön</a></header>
-<main class="kap">
-  <section class="kart"><h1>Tahmin edilen hava gerçekten oluyor mu?</h1>
-    <p>Ben Eren. Meteorolojiyi seviyorum ve bu benim ilk projem. Hava uygulamaları yarının sıcaklığını söyler ama o tahmine ne kadar güvenebileceğini söylemez. Havadar bu eksikten doğdu.</p>
-    <p>Türkiye’deki havalimanlarının bir yıllık ölçümlerini, o günler için önceden yapılmış tahminlerle karşılaştırdım. Sonucu her günün yanında tek kelimeyle görüyorsun: güven yüksek, orta ya da düşük.</p>
-    <dl class="sayilar"><div><dt>Havalimanı</dt><dd id="sist">51</dd></div><div><dt>Hava modeli</dt><dd>3</dd></div><div><dt>Karşılaştırılan süre</dt><dd>1 yıl</dd></div></dl></section>
-  <section class="kart"><h2>Nasıl çalışıyor?</h2>
-    <ol><li><b>Ölçüm:</b> Havalimanlarının saatlik hava raporları toplanır.</li><li><b>Tahmin:</b> Avrupa, ABD ve Almanya modellerinin 1 ile 7 gün önceden ürettiği tahminler alınır.</li><li><b>Karşılaştırma:</b> Python programı ikisinin farkını hesaplar. Sıcaklıkta en fazla 2° şaşan ve yağış olup olmayacağını doğru bilen tahmin tutmuş sayılır.</li><li><b>Yayın:</b> Sonuçlar küçük dosyalara yazılır. Site bu dosyaları, canlı tahminle birlikte tarayıcında gösterir.</li></ol>
-    <p>Yıllık karşılaştırma her ay, son 7 günün özeti her gece GitHub üzerinde kendiliğinden yenilenir. Sitenin ayrı bir sunucusu yoktur ve ücretsiz araçlarla çalışır.</p></section>
-  <section class="kart"><h2>Yapay zekâ ne yaptı, ben ne yaptım?</h2>
-    <p>Kodun büyük kısmını Claude ile yazdım, çizimleri ChatGPT ile ürettim. Fikri, kimin için yapılacağını, hangi özelliklerin gireceğini ve tasarımın yönünü ben belirledim. İlk tasarım fazla akademikti, herkesin anlayacağı bu görünüme birlikte ulaştık.</p></section>
-  <section class="kart"><h2>Sınırları</h2>
-    <ul><li>Güven notu geçen yılın sonuçlarına dayanır, tek bir gün için garanti vermez.</li><li>En yakın havalimanı şehrine uzaksa sonuç bulunduğun yeri tam yansıtmayabilir.</li><li>Uyarılar tahminden üretilir ve resmî değildir. Resmî uyarılar için <a href="https://www.mgm.gov.tr/">Meteoroloji Genel Müdürlüğü</a>’nü takip et.</li></ul></section>
-  <section class="kart"><h2>Gizlilik</h2>
-    <p>Kayıtlı şehirler, planlar, tercihler ve bakılan son beş yerin tahmini yalnız kullanılan cihazda durur. İnternet yokken bu son tahmin, ne kadar eski olduğu yazılarak gösterilir. Hava bilgisini alabilmek için seçilen yerin koordinatı Open-Meteo ve NASA’ya, yol havasına bakıldığında OSRM’ye gönderilir.</p>
-    <p><a href="https://github.com/erent8/havadar">Projenin kodları GitHub’da açık.</a></p></section>
-</main>
-<script type="module">fetch('data/istasyonlar.json').then(r=>r.json()).then(d=>document.getElementById('sist').textContent=d.istasyonlar.length).catch(()=>{})</script>
-</body>
-</html>
+<style>
+@font-face{font-family:Figtree;src:url(yazi/figtree-latin-ext.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:Figtree;src:url(yazi/figtree-latin.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+:root{--y:#fff;--s:#e4eaf5;--v:#ffe6a8;--su:#9bd3ff;--ak:cubic-bezier(.22,.8,.24,1);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;color:var(--y);font:500 1.0625rem/1.6 Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}h1,h2,p,ul{margin:0;padding:0}svg{fill:none}:focus-visible{outline:3px solid var(--v);outline-offset:3px;border-radius:10px}
+html{background:#141b3c;scroll-behavior:smooth}body{background:linear-gradient(#18204a,#141b3c 900px);padding-bottom:64px}
+.tepe,main{max-width:720px;margin:auto;padding:0 20px}.tepe{padding-top:calc(18px + env(safe-area-inset-top))}.tepe a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--y);font-weight:600;text-decoration:none}.tepe img{width:30px;height:30px}
+main{display:block}h1{font-size:clamp(2rem,8vw,3.1rem);line-height:1.08;font-weight:650;letter-spacing:-.02em;margin:34px 0 18px;text-wrap:balance}h2{font-size:clamp(1.45rem,5.4vw,1.9rem);line-height:1.2;font-weight:640;letter-spacing:-.01em;text-wrap:balance}
+main p{color:var(--s);max-width:62ch}main p b{color:var(--y);font-weight:640}main p+p{margin-top:12px}main a{color:var(--su)}section{margin-top:72px}section>p:first-of-type{margin-top:12px}
+.sayi{display:flex;flex-wrap:wrap;gap:10px 34px;margin:26px 0 0}.sayi div{display:flex;flex-direction:column-reverse}.sayi dt{color:var(--s);font-size:.9375rem}.sayi dd{margin:0;font-size:1.7rem;font-weight:640;line-height:1.2}
+figure{margin:24px 0 0;padding:20px;border-radius:26px;background:#1b2450}figcaption{font-weight:600;line-height:1.35}figcaption small{display:block;margin-top:4px;font-weight:500;font-size:.9375rem}.ciz{margin-top:16px;position:relative}.ciz svg{display:block;width:100%;height:auto;overflow:visible}.ciz text{fill:var(--s);stroke:none;font:500 14px Figtree,system-ui,sans-serif}.ciz text.g{fill:var(--y);font-weight:640}
+.sec{display:flex;gap:4px;margin-top:14px;padding:4px;border-radius:18px;background:rgba(255,255,255,.07)}.sec button{flex:1;min-height:44px;border-radius:14px;font-size:.9375rem;font-weight:560;color:var(--s);line-height:1.15}.sec button[aria-pressed=true]{background:#33407c;color:var(--y)}
+.cubuk{display:grid;gap:14px}.cubuk>div{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:baseline}.cubuk span{color:var(--s);line-height:1.3}.cubuk b{font-weight:640}.cubuk i{grid-column:1/-1;height:14px;border-radius:0 4px 4px 0;background:#5d69a0;width:var(--w);min-width:2px;transition:width .35s var(--ak)}.cubuk .one i{background:#ffd36e}.cubuk .one span{color:var(--y);font-weight:600}
+.okuma{margin-top:14px;min-height:3.2em;color:var(--y)}details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--s);font-size:.9375rem;text-decoration:underline;text-underline-offset:3px}.tab{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9375rem;font-variant-numeric:tabular-nums}th,td{padding:8px 10px 8px 0;text-align:right;border-top:1px solid rgba(255,255,255,.12);font-weight:500;white-space:nowrap}th{color:var(--s)}th:first-child,td:first-child{text-align:left}
+.lej{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:.9375rem;color:var(--s)}.lej span{display:inline-flex;align-items:center;gap:7px}.lej i{width:12px;height:12px;border-radius:50%}main ul{margin-top:12px;padding-left:20px;list-style:disc;color:var(--s)}main li{margin:8px 0;max-width:62ch}
+@media(min-width:700px){figure{padding:28px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cubuk i{transition:none}}
+</style></head>
+<body><header class="tepe"><a href="./"><img src="gorsel/simge-64.png" alt="">Havadar</a></header>
+<main>
+<h1>Hava tahmini ne kadar tutuyor?</h1>
+<p>Hava uygulamaları yarın kaç derece olacağını söyler, bu sözün ne sıklıkla tuttuğunu söylemez. Bu soruyu yanıtlamak için Türkiye’deki havalimanlarının bir yıllık ölçümü, o günler için önceden yapılmış tahminlerle karşılaştırıldı.</p>
+<dl class="sayi"><div><dt>havalimanı</dt><dd id="nist">51</dd></div><div><dt>hava modeli</dt><dd>3</dd></div><div><dt>günlük ölçüm</dt><dd id="nolc">18.399</dd></div></dl>
+
+<section><h2>Üç tahmini birleştirip düzeltmek, en iyi tek modeli geçiyor</h2>
+<p>Avrupa, ABD ve Almanya modellerinin ortalaması alındı. Sonra her havalimanında son 30 günde ne kadar şaşıldıysa o pay düşüldü. Bu basit yöntem, <b>en iyi tek modelden daha az şaştı</b>.</p>
+<figure><figcaption>Günün en yüksek sıcaklığında ortalama şaşma<small>Kısa çubuk daha iyi</small></figcaption><div class="sec" id="bsec" role="group" aria-label="Kaç gün önceden"></div><div class="ciz cubuk" id="birlik"></div><p class="okuma" id="boku" aria-live="polite"></p><details><summary>Sayıları göster</summary><div class="tab" id="btab"></div></details></figure>
+<p style="margin-top:18px">Düzeltme yalnız o gün bilinen geçmişe bakar, sonradan öğrenilen hiçbir şeyi kullanmaz. </p><p>Havadar’daki en yüksek sıcaklıklar önümüzdeki 7 gün için bu yöntemle hesaplanır. Havalimanından uzaklaştıkça düzeltme zayıflatılır, çünkü kazanç da azalıyor. Ölçümü yokmuş gibi sınanan yerlerde şaşma en iyi tek modele göre yarın için <b>yüzde 5</b>, 5 gün sonrası için <b>yüzde 13</b> daha az oldu. Zayıflatma oranı aynı yılın verisiyle seçildi, bu yüzden gerçek kazanç biraz daha düşük olabilir.</p></section>
+
+<section><h2>Modeller anlaşamıyorsa tahmine daha az güvenmek gerekir</h2>
+<p>Üç gün sonrası için üç model birbirine 1° kadar yakınsa ortalamaları <b>10 günün 9’unda</b> en fazla 2° şaştı. Araları 4°’den fazla açıldığında bu, 10 günün yaklaşık 6’sına düştü.</p>
+<figure><figcaption>En fazla 2° şaşan günlerin payı<small>En sıcak ve en soğuk tahmin arasındaki farka göre, 3 gün önceden</small></figcaption><div class="ciz cubuk" id="fikir"></div><details><summary>Sayıları göster</summary><div class="tab" id="ftab"></div></details></figure></section>
+
+<section><h2>“Yağmur yağacak” sözü, sınırın nereye çekildiğine bağlı</h2>
+<p>Model azıcık yağış gösterdiğinde de “yağacak” denirse yağmurlu günlerin çoğu yakalanır ama boş uyarı artar. Sınır yükseldikçe tersi olur. <b>İkisini birden en iyi yapan bir sınır yok</b>.</p>
+<figure><figcaption>Kaç milimetrede “yağacak” densin?<small>Avrupa modeli, bir gün önceden, 09.00-18.00 arası</small></figcaption><div class="sec" id="ysec" role="group" aria-label="Yağış sınırı"></div><div class="ciz cubuk" id="yagmur"></div><p class="okuma" id="yoku" aria-live="polite"></p><details><summary>Üç modelin sayılarını göster</summary><div class="tab" id="ytab"></div></details></figure></section>
+
+<section><h2>Bir hafta sonrası zor ama boş bir tahmin değil</h2>
+<p>Bir tahminin işe yaradığını görmek için en kolay kıyas, “hava bugünkü gibi sürer” demektir. Yedi gün önceden bile modeller bu varsayımı geçiyor. Yine de <b>10 günün 4’ünde 2°’den fazla</b> şaşıyorlar.</p>
+<figure><figcaption>En fazla 2° şaşan günlerin payı<small>Kaç gün önceden tahmin edildiğine göre</small></figcaption><div class="ciz" id="gun"></div><p class="okuma" id="goku" aria-live="polite"></p><details><summary>Sayıları göster</summary><div class="tab" id="gtab"></div></details></figure></section>
+
+<section><h2>Aynı tahmin her yerde aynı ölçüde tutmuyor</h2>
+<p id="yerozet"></p>
+<figure><figcaption>Bir gün önceden ortalama şaşma<small>Almanya modeli. Noktaya dokununca havalimanı yazılır</small></figcaption><div class="ciz" id="harita"></div><div class="lej" id="hlej"></div><p class="okuma" id="hoku" aria-live="polite"></p><details><summary>Bütün havalimanlarını göster</summary><div class="tab" id="htab"></div></details></figure></section>
+
+<section><h2>Nasıl yapıldı?</h2>
+<ul><li>Ölçümler havalimanlarının saatlik METAR raporlarından alındı. Sıcaklıklar tam dereceye yuvarlanmıştır.</li><li>Tahminler Open-Meteo arşivindendir ve gerçekten o gün, 1 ile 7 gün önceden üretilmiştir.</li><li>Gece rapor vermeyen havalimanları olduğu için yalnız 09.00-18.00 arası karşılaştırıldı.</li><li>Her grafikte yöntemler aynı günler üzerinden kıyaslandı.</li><li>Farkın rastlantı olup olmadığını görmek için yıl, 14 günlük parçalarla bin kez yeniden örneklendi.</li></ul></section>
+<section><h2>Bu sonuçlar neyi göstermez?</h2>
+<ul><li>Tek bir yıla dayanır. Başka bir yılda sıralama değişebilir.</li><li>Havalimanı, özellikle dağlık yerlerde şehir merkezinden farklı olabilir.</li><li>Avrupa modelinin herkese açık olan kaba çözünürlüklü sürümü kullanıldı. Kurumun en ayrıntılı tahmini daha iyi olabilir.</li><li>Ham model tahminleri ölçüldü. Hava uygulamaları bunları ayrıca düzeltebilir.</li><li>Ölçümde tek bir çisenti raporu bile yağışlı gün sayıldı.</li></ul></section>
+<section><h2>Projenin arkasında</h2>
+<p>Ben Eren. Meteorolojiyi seviyorum ve bu benim ilk projem. Fikri, kimin için yapılacağını, özellikleri ve tasarımın yönünü ben belirledim. Kodun büyük kısmını Claude ile yazdım, çizimleri ChatGPT ile ürettim.</p>
+<p>Yıllık karşılaştırma her ay, son yedi günün özeti her gece kendiliğinden yenilenir. Bu sayfadaki bulgular ise <span id="donem">28 Aralık 2025 - 27 Aralık 2026</span> dönemine aittir. Hesapların tamamı <a href="https://github.com/erent8/havadar/blob/main/veri/bulgular.py">GitHub’da açık</a>.</p>
+<p>Havadar’daki uyarılar resmî değildir. Resmî uyarılar için <a href="https://www.mgm.gov.tr/">Meteoroloji Genel Müdürlüğü</a>.</p></section>
+<section><h2>Gizlilik</h2>
+<p>Kayıtlı şehirler, planlar, tercihler ve son bakılan yerlerin tahmini yalnız kullanılan cihazda durur. Hava bilgisini alabilmek için seçilen yerin koordinatı Open-Meteo’ya, yol havasına bakıldığında OSRM’ye gönderilir. Harita ve radar görüntüleri de kendi kaynaklarından yüklenir. Canlı bölümü ölçümleri Iowa State University’den alır, bu istekte konum gönderilmez. Eski görünümdeki iklim bölümü koordinatı NASA’ya da gönderir.</p></section>
+</main><script type="module" src="bulgu.js"></script></body></html>

@@ -4,10 +4,24 @@
 
 ![Havadar](site/gorsel/paylasim.jpg)
 
-Şehrini yazınca 7 günlük hava tahminini, mevsimin nasıl geçebileceğini ve bu tahminlere ne kadar güvenebileceğini sade bir dille gösteren site.
+Havayı bir pencereden gösteren site: manzara o şehrin bölgesine, saatine ve havasına göre değişir. Uzaktaki yakınların pencereleri de yan yana durur.
+
+## Bir yılın bulguları
+
+51 havalimanı, üç hava modeli, 28 Aralık 2025 - 27 Aralık 2026 ([grafikli sayfa](https://erent8.github.io/havadar/hakkinda.html), hesap: `veri/bulgular.py`):
+
+- Üç modelin ortalaması, son 30 günün şaşma payı düşülünce en iyi tek modeli geçti: üç gün önceden 1,21° yerine 1,07° ortalama şaşma.
+- Modeller 1° içinde anlaşınca günlerin %90'ında, 4°'den fazla ayrışınca %64'ünde şaşma en fazla 2° oldu.
+- Yağmurda sınır düşürülünce daha çok yağmurlu gün yakalanır ama boş uyarı artar.
+- Yedi gün önceden bile modeller "hava aynı kalır" varsayımını geçti.
 
 ## Neler var?
 
+- **Pencere:** 7 bölge ve 3 büyük şehir için gündüz, gece, gün batımı, yağmur ve kar manzaraları; rüzgârla oynayan perde
+- **Sevdiklerinin penceresi:** yakınların şehirleri yana kaydırarak gezilir, notlu pencere bağlantıyla gönderilir
+- **Canlı harita:** havalimanlarının son ölçümleri, radar ve depremler
+
+- **Havadar'ın kendi tahmini:** önümüzdeki 7 günün en yüksek sıcaklığı üç modelin ortalamasıdır, çevredeki havalimanlarının son 30 günlük şaşma payıyla her gece düzeltilir (`veri/hafta.py`, `site/tahmin.js`). Havalimanından uzaklaştıkça düzeltme zayıflar. `veri/kiyas.py` bunu, istasyonu ölçümü yokmuş gibi sayarak da sınar: ortalama şaşma en iyi tek modele göre yarın için %5, 5 gün sonrası için %13 daha az
 - **Tahmine güven notu:** Her günün yanında yüksek, orta ya da düşük. Sıcaklık ve yağışa birlikte bakar. Bir yıllık havalimanı ölçümüyle hesaplanır, her ay GitHub Actions ile kendiliğinden yenilenir
 - Yol havası (iki şehir arasında, varış saatine göre), spor saatleri, gün batımı ve yıldızlar, geçmiş yıllarda bugün
 - Resimli paylaşım kartı, büyük yazı ve sesli okuma
@@ -41,6 +55,7 @@
 ```
 python veri/indir.py 2026-12-27
 python veri/hesapla.py 2026-12-27
+python veri/bulgular.py 2026-12-27
 python veri/yerler.py
 python veri/harita.py
 python -m http.server 5178 --directory site

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="text-scale" content="scale"><meta name="description" content="Yağmurun saati, canlı radar, 14 günlük tahmin ve dünkü tahminin tutup tutmadığı. Türkiye’nin her yeri için."><meta name="theme-color" content="#141b3c">
+<title>Havadar: radar, planla, canlı</title><meta name="robots" content="noindex"><link rel="icon" type="image/png" href="gorsel/simge-64.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="gorsel/simge-192.png">
+<meta property="og:title" content="Havadar"><meta property="og:description" content="Yağmurun saati, canlı radar, 14 günlük tahmin ve dünkü tahminin tutup tutmadığı. Türkiye’nin her yeri için."><meta property="og:image" content="https://erent8.github.io/havadar/gorsel/paylasim.jpg"><meta property="og:url" content="https://erent8.github.io/havadar/"><meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="yazi/figtree-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="yeni.css"><link rel="stylesheet" href="camli.css"></head>
+<body>
+<div id="gok" aria-hidden="true"></div><div id="gunes" aria-hidden="true"></div><div id="bulutlar" aria-hidden="true"><i></i><i></i><i></i></div><canvas id="parca" aria-hidden="true"></canvas>
+<header class="ust"><button type="button" class="yer" id="yer"><b id="yerad">…</b><svg class="asagi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg><small id="yeralt"></small><span class="sehirler" id="sehirler" aria-hidden="true"></span></button><button type="button" class="yuvar" id="yildiz" aria-pressed="false" aria-label="Şehri kaydet"><svg viewBox="0 0 24 24"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/></svg></button></header>
+<p id="durum" role="status"></p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="bulutG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c3d3f2"/></linearGradient><radialGradient id="gunesG" cx=".4" cy=".35"><stop offset="0" stop-color="#fff2c4"/><stop offset="1" stop-color="#ffc766"/></radialGradient><linearGradient id="ayG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="#e6dcc0"/></linearGradient></defs></svg>
+<main id="s-bugun" class="akis">
+  <h1 class="gizli">Türkiye hava durumu</h1>
+  <section class="sahne ilk1" data-s="simdi" hidden aria-label="Şimdi"><div class="ic">
+    
+    <div class="halka"><div class="parilti" id="parilti"></div><div class="renk" id="renk"></div><svg id="halka" viewBox="0 0 360 360" role="slider" tabindex="0" aria-label="Önümüzdeki 24 saat" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0"></svg>
+      <div class="orta"><span id="osimge"></span><span id="osaat">Şimdi</span><strong id="oder">–</strong><span id="odurum"></span><small id="ohis"></small></div></div>
+    <div class="guvensira"><button type="button" class="yuvar" id="izle" aria-label="Özeti oynat"><svg viewBox="0 0 24 24"><path d="M9 6l9 6-9 6z" fill="currentColor"/></svg></button></div>
+    <p class="haber" id="haber"></p>
+    <div class="dilim" id="dilim" role="group" aria-label="Günün bölümleri"></div>
+  </div><p class="kaydir" id="kaydir" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg>Yukarı kaydır</p></section>
+  <section class="sahne" data-s="plan" aria-label="Günün planı"><div class="ic"><small class="ustyazi" id="pgun"></small><h2 id="pbas"></h2><div class="pgraf" id="pgraf"></div><ul class="oneri" id="pliste"></ul></div></section>
+  <section class="sahne" data-s="karne" aria-label="Dün ne dedik, ne oldu"><div class="ic"><small class="ustyazi" id="kgun">Dün ne dedik, ne oldu?</small><h2 id="kbas">Ölçümlere bakılıyor…</h2><div class="kiyas" id="kiyas"></div><p id="kneden"></p><div class="kgrafik" id="kgrafik"></div><button type="button" class="soz" id="ksoz" hidden></button></div></section>
+  <section class="sahne tam" data-s="yagis" aria-label="En yakın yağış"><canvas id="mini" aria-hidden="true"></canvas><i class="nabiz" aria-hidden="true"></i><div class="ic alta"><small class="ustyazi" id="minisaat">Canlı uydu ve radar</small><h2 id="yakin">Radar taranıyor…</h2><p id="yakinalt"></p><button type="button" class="dugme" id="haritaac">Haritada oynat</button></div></section>
+  <section class="sahne" data-s="yore" aria-label="Yayla ve sahil" hidden><div class="ic"><small class="ustyazi">Yayla ve sahil</small><h2 id="ybas"></h2><div class="ydag" id="ydag"></div><ul class="oneri" id="yliste"></ul><button type="button" class="guven" id="ytum">Diğer yaylalar</button></div></section>
+  <section class="sahne" data-s="motor" aria-label="Motosiklet puanı" hidden><div class="ic"><small class="ustyazi" id="msaat">Şimdi</small><div class="mbas"><p><strong id="mpuan"></strong><span>/10</span></p><div><h2 id="msoz"></h2><p id="mneden"></p></div></div><div class="mgraf"><div class="mbar" id="mbar" aria-hidden="true"></div><input type="range" id="mcubuk" min="0" max="23" step="1" value="0" aria-label="Saat"></div><div class="uc saatuc"><small>Şimdi</small><small>Parmakla saat seçilir</small><small id="mson"></small></div><div class="ikili" id="mozet"></div><p class="ince">Yalnız havaya bakar. Trafik, yol durumu ve valilik yasakları puanda yoktur.</p></div></section>
+  <section class="sahne" data-s="oneri" aria-label="Günlük öneriler"><img class="manzara" id="manzara" alt=""><img class="kedi" id="kedi" alt="" hidden><div class="ic"><small class="ustyazi">Günlük hayat</small><h2 id="onbas"></h2><button type="button" class="uyari" id="uyari" hidden></button><ul class="oneri" id="oneri"></ul><button type="button" class="guven" id="guven" hidden></button></div></section>
+  <section class="sahne" data-s="olcum" aria-label="Saat saat ölçümler"><div class="ic"><small class="ustyazi">Saat saat</small><h2 id="olsaat">Şimdi</h2><div class="kutular" id="kutular"></div><input type="range" class="saatcubuk" id="saatcubuk" min="0" max="23" step="0.05" value="0" aria-label="Saat"><div class="uc saatuc"><small>Şimdi</small><small>Kaydırınca saat değişir</small><small id="olson"></small></div></div></section>
+  <section class="sahne tam" data-s="gecmis" aria-label="Geçmişte bugün"><div class="serit" id="serit"></div><div class="ic alta"><small class="ustyazi" id="gbas">Geçmişte bugün</small><h2 id="gsoz">Eski kayıtlara bakılıyor…</h2><div id="gecmis"></div><p class="ince" id="gyil">Her şerit bir yıl. Dokununca o yıl görünür.</p></div></section>
+  <section class="sahne" data-s="gece" aria-label="Bu gece gökyüzü"><div class="ic"><small class="ustyazi">Bu gece gökyüzü</small><div class="aybuyuk" id="aybuyuk"></div><h2 id="ayad"></h2><p class="ince" id="aysoz"></p><div class="ikili" id="gecekutu"></div></div></section>
+  <section class="sahne" data-s="gunler" aria-label="14 gün"><div class="ic"><div class="bas"><h2>14 gün</h2><small id="gunozet"></small></div><div class="ygrafik" id="ygrafik"></div><ul class="gunler" id="gunler"></ul><button type="button" class="dugme acik" id="gundaha">Sonraki 7 gün</button></div></section>
+  <section class="sahne" data-s="turkiye" aria-label="Türkiye şu an"><div class="ic"><small class="ustyazi">Türkiye şu an</small><h2 id="trbas">81 ile bakılıyor…</h2><div class="uclar" id="uclar"></div><div class="ikidugme sol"><button type="button" class="dugme" id="turac">Türkiye turu</button></div></div></section>
+  <section class="sahne" data-s="soru" aria-label="Günün sorusu"><div class="ic"><small class="ustyazi">Günün sorusu</small><h2 id="sorusoz"></h2><div class="cevap" id="sorucev"></div><p class="sorucvp" id="sorucvp" aria-live="polite"></p></div></section>
+  <section class="sahne son"><div class="ic"><p class="kaynak">Tahmin: <a href="https://open-meteo.com/">Open-Meteo</a>. Resmî uyarılar: <a href="https://www.mgm.gov.tr/">MGM</a>.</p></div></section>
+</main>
+<div class="noktalar" id="noktalar" aria-hidden="true"></div>
+<div class="ilerle" id="ilerle" aria-hidden="true" hidden></div>
+<dialog id="tur" aria-label="Türkiye turu"><button type="button" class="yuvar" id="turkapat" aria-label="Turu kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="turic"></div></dialog>
+
+<main id="s-radar" hidden>
+  <div id="harita"></div><canvas id="ruzgart" hidden aria-hidden="true"></canvas>
+  <div class="turler" id="turler" role="group" aria-label="Harita türü"><button type="button" data-ana data-t="radar" aria-pressed="true">Radar</button><button type="button" data-ana data-t="yagis" aria-pressed="false">Yağış tahmini</button><button type="button" data-ana data-t="uydu" aria-pressed="false">Uydu</button><button type="button" data-t="film" aria-pressed="false">24 saat</button><button type="button" data-t="ruzgar" aria-pressed="false">Rüzgâr</button><button type="button" data-t="sicak" aria-pressed="false">Sıcaklık</button><button type="button" data-t="hava" aria-pressed="false">Hava kirliliği</button><button type="button" data-t="dalga" aria-pressed="false">Dalga</button><button type="button" data-t="kar" aria-pressed="false">Kar</button><button type="button" data-t="yangin" aria-pressed="false">Yangın tehlikesi</button><button type="button" data-t="yildirim" aria-pressed="false">Yıldırım</button><button type="button" data-t="deprem" aria-pressed="false">Deprem</button></div>
+  <button type="button" class="yuvar konumla" id="konumla" hidden aria-label="Şehre dön"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <div class="yandugme"><button type="button" id="katmanac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg>Katman</button></div>
+  <div class="zaman"><button type="button" class="yuvar" id="oynat" aria-label="Oynat"></button><div><p><b id="zyazi">…</b><small id="zalt"></small></p><input type="range" id="zcubuk" min="0" max="6" value="6" step="1" aria-label="Zaman"></div></div>
+  <div class="olcek" id="olcek"></div>
+  <div class="noktakart" id="noktakart" role="status" hidden></div>
+</main>
+
+<main id="s-canli" hidden>
+  <div class="turler" id="h-yuz" role="group" aria-label="Canlı" hidden><button type="button" data-k="sohbet" aria-pressed="true">Sohbet</button><button type="button" data-k="harita" aria-pressed="false">Harita</button></div>
+  <section class="kart" id="h-kap" aria-label="Hava sohbeti" hidden>
+    <p id="h-durum" role="status" hidden></p>
+    <ul id="h-liste" role="log" aria-live="polite" tabindex="0" aria-label="Mesajlar"></ul>
+    <button type="button" id="h-yeni" hidden>Yeni mesaj</button>
+    <div id="h-oneri" role="group" aria-label="Hazır cümleler"></div>
+    <p id="h-silindi" class="huyari" role="status" hidden>Kaba söz silindi.</p>
+    <p id="h-uyari" class="huyari" role="status" hidden></p>
+    <form id="h-form"><button type="button" id="h-ad" aria-label="Takma ad"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20a7.500 7.500 0 0 1 15 0"/></svg></button><textarea id="h-yazi" rows="1" maxlength="240" placeholder="Mesaj yaz" aria-label="Mesaj" enterkeyhint="send"></textarea><button type="submit" id="h-gonder" aria-label="Gönder"><svg viewBox="0 0 24 24"><path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/></svg></button></form>
+  </section>
+  <div class="cbas"><h1>Şu an Türkiye’de</h1><p id="c-alt" role="status">Ölçümler alınıyor</p></div>
+  <div id="c-ic" hidden>
+    <section class="kart charita" id="c-kutu">
+      <div class="turler" id="c-kip" role="group" aria-label="Harita görünümü"></div>
+      <div class="ckap" id="c-kap"><div id="c-harita"></div><p id="c-bek" role="status">Harita açılıyor</p><div id="c-hata" hidden><p>Harita şu an açılamadı.</p><button type="button" class="dugme" id="c-tekrar">Yeniden dene</button></div>
+        <div class="cdug"><button type="button" class="yuvar" id="c-buyut" aria-label="Haritayı büyüt" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="ac" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/><path class="kp" d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="yuvar" id="c-yakin" hidden aria-label="Yakınıma dön"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
+        <button type="button" id="c-tam" hidden>Tüm Türkiye</button></div>
+      <p id="c-acik"></p>
+      <button type="button" class="dugme" id="c-yeniden">Yeniden dene</button>
+      <div id="c-kart" aria-live="polite"></div>
+    </section>
+    <div class="csag"><section class="kart"><div class="bas"><h2 id="c-baslik"></h2></div><ul id="c-liste2"></ul><button type="button" id="c-hepsi" hidden></button><small id="c-say"></small></section></div>
+  </div>
+  <section class="kart cmek" id="c-mektup" hidden><div class="bas"><h2>Pencereden mektuplar</h2></div><p>Penceresinden gördüğünü yazanlardan seçilenler.</p><ul id="c-liste"></ul><a class="dugme" id="c-yaz">Mektup yaz</a></section>
+  <p class="ckaynak">Ölçümler havalimanlarından, Iowa State University arşiviyle gelir. Hesaplanan değerler Open-Meteo’dan alınır. Şehir merkezinde hava farklı olabilir.</p>
+</main>
+
+<main id="s-forum" hidden>
+  <div class="fbas"><h1>Forum</h1><button type="button" class="dugme" id="f-yeni">Yeni konu</button></div>
+  <section class="kart" id="f-halk" hidden><div class="bas"><h2>Pencerelerden</h2><small>Son 3 saat</small></div><div class="fserit" id="f-serit"></div></section>
+  <div class="turler sirala" id="f-kat" role="group" aria-label="Konu türü"></div>
+  <ul class="fliste" id="f-liste" aria-live="polite"></ul>
+</main>
+
+<main id="s-planla" hidden>
+  <h1 class="gizli">Planla</h1>
+  <section class="kart" id="pl-serit"><h2>Günlere bakılıyor…</h2></section>
+  <section class="kart" id="pl-kart" hidden><h2>Planlarım</h2><ul class="gunliste" id="pl-planlar" aria-live="polite"></ul></section>
+  <section class="kart"><h2 class="gizli">Araçlar</h2><div class="satirlar" id="pl-isler"></div><div class="satirlar" id="pl-keyif" hidden></div><button type="button" class="hepsi" id="pl-hepsi" hidden></button></section>
+</main>
+
+<nav class="alt" id="alt" aria-label="Bölümler"><button type="button" data-s="bugun" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg>Hava</button><button type="button" data-s="radar"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9M12 16a4 4 0 1 1 4-4M12 12l7-7"/></svg>Radar</button><button type="button" data-s="planla"><svg viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>Planla</button><button type="button" data-s="canli"><svg viewBox="0 0 24 24"><path d="M12 13.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM8 16a5.700 5.700 0 0 1 0-8M16 8a5.700 5.700 0 0 1 0 8M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14"/></svg>Canlı</button><button type="button" data-s="forum" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12.500h5"/></svg>Forum</button></nav>
+
+<dialog id="kagit"><div class="tut" id="tut" aria-hidden="true"></div><button type="button" class="yuvar kapat" id="kapat" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="kagitic"></div></dialog>
+<script type="module" src="yeni.js"></script></body></html>

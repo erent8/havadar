@@ -24,13 +24,7 @@ export function kur(B) { // B: yeni.js'nin paylaştığı yardımcılar
   const secili = () => { const y = B.yer(), v = B.yerler().find(x => x[0] === y.ad && Math.abs(x[2] - y.enlem) < .3); return v ? etiket(v) : y.ad }
   const yerBul = s => { const y = B.yer(); return duz(s) === duz(secili()) ? [y.ad, '', y.enlem, y.boylam] : bul(s) }
 
-  function kutular() {
-    const e = ay(Date.now()).evre, g = oku('gunluk', {}), t = bugun(), o = oyunDurum(), son7 = Array.from({ length: 7 }, (_, i) => g[ekle(t, i - 6)])
-    $('kesifler').innerHTML = [['dogum', 'Doğum günü havası', 'O gün hava nasıldı?', ayCiz(e)], ['duello', 'Şehir düellosu', 'Hangi şehir daha sıcak?', '<span class="vs"><i></i><i></i></span>'], ['oyun', 'Yarını tahmin et', o.alt, `<span class="hedef">${o.buyuk}</span>`], ['gunluk', 'Hava günlüğü', g[t] ? `Bugün: ${RUH[g[t][0]][0]}` : 'Bugün hava nasıldı?', `<span class="yedi">${son7.map(x => `<i style="${x ? `background:${RUH[x[0]][1]}` : ''}"></i>`).join('')}</span>`]]
-      .map(([k, a, s, c]) => `<button type="button" class="kesif k-${k}" data-k="${k}"><span class="res" aria-hidden="true">${c}</span><b>${a}</b><small>${s}</small></button>`).join('')
-  }
-  $('kesifler').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) ({ dogum, duello, oyun, gunluk })[k]() }
-  $('paylasbugun').onclick = () => { const D = B.D(), C = B.C(), i = B.g0(), [ad, r] = bolge(); paylas({ ust: tarih(bugun(), { day: 'numeric', month: 'long', weekday: 'long' }), sehir: B.yer().ad, buyuk: nf(C.temperature_2m) + '°', alt: kodla(C.weather_code)[1], satir: [`En yüksek ${nf(D.temperature_2m_max[i])}°, en düşük ${nf(D.temperature_2m_min[i])}°`], renk: C.temperature_2m, cizim: r, gece: !C.is_day }) }
+  const kutular = () => B.yenile?.()
 
   /* doğum günü */
   function dogum() {
@@ -120,5 +114,5 @@ export function kur(B) { // B: yeni.js'nin paylaştığı yardımcılar
     if (o.evre != null && st !== 'cizim') { const r = 170, X = W / 2, M = 1260, k = Math.cos(o.evre * 2 * Math.PI), sag = o.evre <= .5; x.fillStyle = '#2b3767'; x.beginPath(); x.arc(X, M, r, 0, 7); x.fill(); x.save(); x.translate(X, M); if (!sag) x.scale(-1, 1); x.shadowColor = 'rgba(255,246,214,.5)'; x.shadowBlur = 60; x.fillStyle = '#fff6dc'; x.beginPath(); x.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); x.ellipse(0, 0, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); x.fill(); x.restore() }
     yz('Havadar', Y - 150, 58); yz('erent8.github.io/havadar', Y - 92, 34, 600, '#e4eaf5'); return new Promise((t, r) => c.toBlob(b => b ? t(b) : r(Error('kart')), 'image/png'))
   }
-  return { liste, yerBul, secili, kutular: () => { kutular(); sonucla().then(kutular) } }
+  return { liste, yerBul, secili, dogum, oyun, gunluk, sonucla, oyunSoz: () => oyunDurum().alt, gunlukSoz: () => { const x = oku('gunluk', {})[bugun()]; return x ? `Bugün: ${RUH[x[0]][0].toLocaleLowerCase('tr')}` : 'Bugün hava nasıldı?' } }
 }
