@@ -2,7 +2,7 @@
 
 **Canlı site:** https://erent8.github.io/havadar/
 
-![Havadar](site/gorsel/paylasim.jpg)
+![Havadar](site/gorsel/paylasim-pencere.jpg)
 
 Havayı bir pencereden gösteren site: manzara o şehrin bölgesine, saatine ve havasına göre değişir. Uzaktaki yakınların pencereleri de yan yana durur.
 
